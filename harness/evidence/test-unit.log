@@ -1,15 +1,15 @@
 # test-unit
-# data (UTC): 2026-12-13T02:59:12Z
-# commit: b5e8be0
+# data (UTC): 2026-12-13T03:13:53Z
+# commit: fdf3285
 # comando: dotnet test tests/CashFlow.UnitTests -c Release --nologo
 
 Executando testes de D:\TesteCarrefour\fluxo-de-caixa-lojista\tests\CashFlow.UnitTests\bin\Release\net10.0\CashFlow.UnitTests.dll (net10.0|x64)
-D:\TesteCarrefour\fluxo-de-caixa-lojista\tests\CashFlow.UnitTests\bin\Release\net10.0\CashFlow.UnitTests.dll (net10.0|x64) aprovado (1s 641ms)
+D:\TesteCarrefour\fluxo-de-caixa-lojista\tests\CashFlow.UnitTests\bin\Release\net10.0\CashFlow.UnitTests.dll (net10.0|x64) aprovado (1s 859ms)
 
 Resumo da execução de teste: Aprovado!
-  total: 10
+  total: 77
   falhou: 0
-  concluído com êxito: 10
+  concluído com êxito: 77
   ignorados: 0
-  duração: 2s 188ms
+  duração: 2s 275ms
 # código de saída: 0

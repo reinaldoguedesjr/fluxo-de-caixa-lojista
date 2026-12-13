@@ -2,7 +2,7 @@
 
 Solução em C# / .NET 10 para o desafio técnico de Desenvolvedor de Software: um lojista registra créditos e débitos e consulta o saldo consolidado por dia. Dois sistemas independentes, integrados por eventos, de modo que o registro de lançamentos continua funcionando mesmo com a consolidação, o banco dela ou o próprio broker fora do ar.
 
-> **Estado atual: etapa 0 de 8 concluída.** Existe a fundação da solução (projetos, convenções, testes de arquitetura, scripts de verificação, CI) e a documentação de desenho. **Ainda não há regra de negócio, API funcional nem Docker Compose.** Este README é atualizado a cada etapa e só descreve o que já existe e foi verificado. O plano completo está em [docs/SDD.md](docs/SDD.md), seção 13.
+> **Estado atual: etapas 0 e 1 de 8 concluídas.** Existem a fundação da solução (projetos, convenções, testes de arquitetura, scripts de verificação, CI), a documentação de desenho e o núcleo da gestão de lançamentos: entidade `Entry` com suas invariantes, casos de uso de registro e consulta, validadores e o contrato do evento `entry.recorded.v1`, tudo coberto por testes unitários. **Ainda não há persistência, API funcional, mensageria nem Docker Compose.** Este README é atualizado a cada etapa e só descreve o que já existe e foi verificado. O plano completo está em [docs/SDD.md](docs/SDD.md), seção 13.
 
 ## Visão em um minuto
 
@@ -61,6 +61,17 @@ docs/                         SDD, arquitetura, ADRs, propostas técnicas, fluxo
 harness/                      scripts de verificação e evidências das execuções
 .github/workflows/ci.yml      build com avisos como erro e testes unitários
 ```
+
+## Regras de negócio já implementadas
+
+Decididas no SDD (§2) porque o enunciado não as fixa, e verificadas por testes em `tests/CashFlow.UnitTests/Management`:
+
+- Lançamento tem tipo `Credit` ou `Debit` e valor sempre positivo; o sinal nunca vai no valor.
+- Valor com no máximo duas casas decimais e teto de `numeric(18,2)`; `10.000` é aceito e normalizado para `10.00`, `10.001` é rejeitado.
+- Data contábil informada pelo cliente sem hora; data futura é rejeitada, e "hoje" é calculado no fuso `America/Sao_Paulo`, configurável.
+- Descrição opcional, até 200 caracteres, aparada nas pontas.
+- Lançamentos são imutáveis: não há alteração nem exclusão; correção é um novo lançamento do tipo oposto.
+- Erros de validação apontam o campo em camelCase, com mensagem em português, e todos são devolvidos de uma vez.
 
 ## Convenções
 

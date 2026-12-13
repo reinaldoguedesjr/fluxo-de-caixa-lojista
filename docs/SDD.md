@@ -1,7 +1,7 @@
 # SDD: CashFlow Management & Daily Consolidation
 
 **Software Design Document, versão 1.0, 2026-12-12.**
-**Status:** aprovado em 2026-12-12. Etapa 0 do plano (§13) executada na mesma data.
+**Status:** aprovado em 2026-12-12. Andamento das etapas do plano em §13.
 **Documentos relacionados:** [Proposta de mensageria v1.1](proposals/01-mensageria-rabbitmq.md), [ADR-0005](adr/ADR-0005-rabbitmq-client-direto.md), [guia de direcionamento](guia-direcionamento.md) (convertido do `.docx` original), enunciado (`desafio-desenvolvedor-software.pdf`, documento da empresa, não versionado).
 
 ---
@@ -427,6 +427,14 @@ Cada etapa segue o mesmo protocolo: apresentar plano e arquivos; aguardar aprova
 | 8. Documentação e publicação | README completo com roteiro de avaliação em 10 minutos, `architecture.md` com diagramas Mermaid, `ai-workflow.md`, ADR-0011, limitações e melhorias, revisão de segredos, repositório público | CA-17, CA-18; checklist de publicação |
 
 Ordem de valor para o avaliador, se o tempo apertar: 0, 1, 2, 4, 3, 5, 8, 7, 6. O tempo não é restrição declarada, então a ordem numérica é a adotada.
+
+**Andamento:**
+
+| Etapa | Situação | Evidência |
+|---|---|---|
+| 0 | Concluída em 2026-12-13 | Build 0 avisos; 10 testes; CI verde |
+| 1 | Concluída em 2026-12-13 | Build 0 avisos; 77 testes unitários (invariantes P4 a P7, validadores, casos de uso, calendário P6, serialização do evento) |
+| 2 a 8 | Pendentes | |
 
 ---
 

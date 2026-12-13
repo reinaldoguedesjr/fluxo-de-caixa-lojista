@@ -5,4 +5,8 @@
     <ProjectReference Include="..\CashFlow.Management.Domain\CashFlow.Management.Domain.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <PackageReference Include="FluentValidation" />
+  </ItemGroup>
+
 </Project>
