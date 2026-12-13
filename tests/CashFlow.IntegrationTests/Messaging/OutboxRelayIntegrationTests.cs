@@ -49,7 +49,7 @@ public sealed class OutboxRelayIntegrationTests(PostgresContainerFixture postgre
     }
 
     [Fact]
-    public async Task Caminho_feliz_publica_tudo_em_ordem_e_marca_as_linhas()
+    public async Task Caminho_feliz_publica_tudo_pelos_canais_do_pool_e_marca_as_linhas()
     {
         var cancellationToken = TestContext.Current.CancellationToken;
         var eventIds = await OutboxSeed.InsertAsync(_scope, 25, cancellationToken);
@@ -61,7 +61,8 @@ public sealed class OutboxRelayIntegrationTests(PostgresContainerFixture postgre
         counts.Should().Be(new OutboxCounts(Published: 25, Pending: 0, WithError: 0, MaxAttempts: 1));
 
         var received = await Broker.DrainAsync(CashFlowTopology.EntryRecordedQueue, 100, cancellationToken);
-        received.Select(message => Guid.Parse(message.Properties.MessageId!)).Should().Equal(eventIds, "ordem de inserção na Outbox");
+        // Com vários canais em voo (ADR-0014) a ordem dentro do lote não é garantida; o conjunto é.
+        received.Select(message => Guid.Parse(message.Properties.MessageId!)).Should().BeEquivalentTo(eventIds);
         received.Should().OnlyContain(message => message.Properties.CorrelationId!.StartsWith("corr-", StringComparison.Ordinal));
     }
 
@@ -105,13 +106,16 @@ public sealed class OutboxRelayIntegrationTests(PostgresContainerFixture postgre
 
         var full = await relay.RunCycleAsync(cancellationToken);
 
-        // Quorum queues aplicam o limite de forma aproximada: observa-se 10 ou 11 aceitas antes do primeiro nack.
+        // Quorum queues aplicam o limite de forma aproximada e, com 8 canais em voo (ADR-0014), várias publicações já
+        // enviadas são aceitas antes de o primeiro nack chegar: observam-se de 10 a 19 aceitas.
         full.PauseReason.Should().Be(PublishFailureKind.Rejected);
-        full.Published.Should().BeInRange(10, 11);
+        full.Published.Should().BeInRange(10, 19);
         var counts = await OutboxSeed.CountAsync(_scope, cancellationToken);
         counts.Published.Should().Be(full.Published);
         counts.Pending.Should().Be(20 - full.Published);
-        counts.WithError.Should().Be(1, "só a mensagem recusada registra erro; as demais foram devolvidas sem tentativa");
+        // Com até 8 canais em voo, mais de uma mensagem pode ser recusada no mesmo lote; cada uma registra o próprio erro
+        // e as não tentadas voltam às pendentes sem erro e sem contar tentativa.
+        counts.WithError.Should().BeInRange(1, 8, "só as recusadas registram erro; as demais foram devolvidas sem tentativa");
         (await Broker.GetMessageCountAsync(CashFlowTopology.EntryRecordedQueue, cancellationToken)).Should().Be((uint)full.Published);
 
         // A fila esvazia (como se o Worker voltasse) e a policy de teste cai: a passada seguinte termina o trabalho.
@@ -173,10 +177,10 @@ public sealed class OutboxRelayIntegrationTests(PostgresContainerFixture postgre
 
         status.IsPaused.Should().BeFalse();
 
-        // A publicação que esperava confirm durante o bloqueio pode ter sido entregue após o desbloqueio: no máximo um
-        // duplicado, com o mesmo MessageId, que a inbox do consumidor absorve (proposta §9.1).
+        // As publicações que esperavam confirm durante o bloqueio podem ter sido entregues após o desbloqueio: no máximo
+        // um duplicado por canal em voo (8, ADR-0014), com o mesmo MessageId, que a inbox do consumidor absorve (proposta §9.1).
         var received = await Broker.DrainAsync(CashFlowTopology.EntryRecordedQueue, 40, cancellationToken);
-        received.Count.Should().BeInRange(30, 31);
+        received.Count.Should().BeInRange(30, 38);
         received.Select(message => message.Properties.MessageId).Distinct().Should().HaveCount(30);
     }
 
@@ -189,6 +193,8 @@ public sealed class OutboxRelayIntegrationTests(PostgresContainerFixture postgre
         private bool _crashed;
 
         public bool IsBlocked => inner.IsBlocked;
+
+        public int MaxConcurrentPublishes => 1;
 
         public async Task PublishAsync(OutboxMessage message, CancellationToken cancellationToken)
         {

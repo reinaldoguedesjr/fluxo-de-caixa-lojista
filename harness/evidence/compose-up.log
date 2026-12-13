@@ -1,6 +1,6 @@
 # compose-up
-# data (UTC): 2026-12-13T16:18:42Z
-# commit: 3ed24e3
+# data (UTC): 2026-12-13T22:57:12Z
+# commit: c7fadb5
 # comando: compose_up
 
 Docker Compose version v2.39.2-desktop.1
@@ -8,141 +8,162 @@ Docker Compose version v2.39.2-desktop.1
 #1 reading from stdin 2.02kB 0.0s done
 #1 DONE 0.0s
 
-#2 [consolidation-api internal] load build definition from Dockerfile
-#2 transferring dockerfile: 1.76kB done
-#2 DONE 0.0s
+#2 [management-api internal] load build definition from Dockerfile
+#2 transferring dockerfile: 1.76kB 0.0s done
+#2 DONE 0.1s
 
-#3 [consolidation-api] resolve image config for docker-image://docker.io/docker/dockerfile:1
-#3 DONE 1.0s
+#3 [management-api] resolve image config for docker-image://docker.io/docker/dockerfile:1
+#3 DONE 1.4s
 
 #4 [management-api] docker-image://docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
 #4 resolve docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183 0.1s done
 #4 resolve docker.io/docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183 0.1s done
 #4 CACHED
 
-#5 [management-api internal] load metadata for mcr.microsoft.com/dotnet/aspnet:10.0-alpine
-#5 DONE 0.5s
+#5 [consolidation-api internal] load metadata for mcr.microsoft.com/dotnet/sdk:10.0-alpine
+#5 DONE 0.4s
 
-#6 [management-api internal] load metadata for mcr.microsoft.com/dotnet/sdk:10.0-alpine
-#6 DONE 0.5s
+#6 [management-api internal] load metadata for mcr.microsoft.com/dotnet/aspnet:10.0-alpine
+#6 DONE 0.4s
 
 #7 [consolidation-api internal] load .dockerignore
-#7 transferring context: 255B done
-#7 DONE 0.0s
+#7 transferring context: 255B 0.0s done
+#7 DONE 0.1s
 
-#8 [consolidation-worker runtime 1/6] FROM mcr.microsoft.com/dotnet/aspnet:10.0-alpine@sha256:9dd98219c969bce690111b002347724bbcb903c4604ec3bd09b452ed640b816a
-#8 resolve mcr.microsoft.com/dotnet/aspnet:10.0-alpine@sha256:9dd98219c969bce690111b002347724bbcb903c4604ec3bd09b452ed640b816a 0.1s done
-#8 DONE 0.1s
+#8 [consolidation-worker internal] load build context
+#8 DONE 0.0s
 
 #9 [management-api build 1/6] FROM mcr.microsoft.com/dotnet/sdk:10.0-alpine@sha256:044eb0d119adb0b9f8a2a9ad039742d61aa70ff17a8e9d67648464250da0193e
 #9 resolve mcr.microsoft.com/dotnet/sdk:10.0-alpine@sha256:044eb0d119adb0b9f8a2a9ad039742d61aa70ff17a8e9d67648464250da0193e 0.1s done
 #9 DONE 0.1s
 
-#10 [consolidation-worker internal] load build context
-#10 transferring context: 27.75kB 0.0s done
-#10 transferring context: 27.75kB 0.0s done
+#10 [consolidation-worker runtime 1/6] FROM mcr.microsoft.com/dotnet/aspnet:10.0-alpine@sha256:9dd98219c969bce690111b002347724bbcb903c4604ec3bd09b452ed640b816a
+#10 resolve mcr.microsoft.com/dotnet/aspnet:10.0-alpine@sha256:9dd98219c969bce690111b002347724bbcb903c4604ec3bd09b452ed640b816a
+#10 resolve mcr.microsoft.com/dotnet/aspnet:10.0-alpine@sha256:9dd98219c969bce690111b002347724bbcb903c4604ec3bd09b452ed640b816a 0.1s done
 #10 DONE 0.1s
 
-#11 [consolidation-worker build 2/6] WORKDIR /source
+#9 [consolidation-api build 1/6] FROM mcr.microsoft.com/dotnet/sdk:10.0-alpine@sha256:044eb0d119adb0b9f8a2a9ad039742d61aa70ff17a8e9d67648464250da0193e
+#9 resolve mcr.microsoft.com/dotnet/sdk:10.0-alpine@sha256:044eb0d119adb0b9f8a2a9ad039742d61aa70ff17a8e9d67648464250da0193e 0.1s done
+#9 DONE 0.1s
+
+#8 [management-api internal] load build context
+#8 transferring context: 53.98kB 0.0s done
+#8 DONE 0.1s
+
+#11 [consolidation-api build 2/6] WORKDIR /source
 #11 CACHED
 
 #12 [consolidation-api build 3/6] COPY global.json Directory.Build.props Directory.Packages.props ./
 #12 CACHED
 
-#13 [consolidation-worker build 4/6] COPY src/ src/
+#13 [consolidation-api build 4/6] COPY src/ src/
 #13 DONE 0.2s
 
-#14 [management-api build 5/6] RUN dotnet restore "src/Management/CashFlow.Management.Api/CashFlow.Management.Api.csproj"
-#14 1.844   Determining projects to restore...
-#14 6.677   Restored /source/src/Management/CashFlow.Management.Domain/CashFlow.Management.Domain.csproj (in 379 ms).
+#13 [management-api build 4/6] COPY src/ src/
+#13 DONE 0.2s
+
+#14 [consolidation-api build 5/6] RUN dotnet restore "src/Consolidation/CashFlow.Consolidation.Api/CashFlow.Consolidation.Api.csproj"
+#14 2.886   Determining projects to restore...
 #14 ...
 
-#15 [consolidation-api build 5/6] RUN dotnet restore "src/Consolidation/CashFlow.Consolidation.Api/CashFlow.Consolidation.Api.csproj"
-#15 1.920   Determining projects to restore...
-#15 7.871   Restored /source/src/Consolidation/CashFlow.Consolidation.Domain/CashFlow.Consolidation.Domain.csproj (in 485 ms).
+#15 [management-api build 5/6] RUN dotnet restore "src/Management/CashFlow.Management.Api/CashFlow.Management.Api.csproj"
+#15 2.850   Determining projects to restore...
+#15 9.191   Restored /source/src/Management/CashFlow.Management.Domain/CashFlow.Management.Domain.csproj (in 427 ms).
 #15 ...
+
+#14 [consolidation-api build 5/6] RUN dotnet restore "src/Consolidation/CashFlow.Consolidation.Api/CashFlow.Consolidation.Api.csproj"
+#14 9.424   Restored /source/src/Consolidation/CashFlow.Consolidation.Domain/CashFlow.Consolidation.Domain.csproj (in 691 ms).
+#14 ...
 
 #16 [consolidation-worker build 5/6] RUN dotnet restore "src/Consolidation/CashFlow.Consolidation.Worker/CashFlow.Consolidation.Worker.csproj"
-#16 1.880   Determining projects to restore...
-#16 12.38   Restored /source/src/BuildingBlocks/CashFlow.BuildingBlocks.Persistence.Postgres/CashFlow.BuildingBlocks.Persistence.Postgres.csproj (in 6.57 sec).
-#16 12.39   Restored /source/src/BuildingBlocks/CashFlow.BuildingBlocks.Hosting/CashFlow.BuildingBlocks.Hosting.csproj (in 6.57 sec).
-#16 12.39   Restored /source/src/Consolidation/CashFlow.Consolidation.Application/CashFlow.Consolidation.Application.csproj (in 6.57 sec).
-#16 12.40   Restored /source/src/BuildingBlocks/CashFlow.BuildingBlocks.Messaging.RabbitMq/CashFlow.BuildingBlocks.Messaging.RabbitMq.csproj (in 6.57 sec).
-#16 12.40   Restored /source/src/Consolidation/CashFlow.Consolidation.Infrastructure/CashFlow.Consolidation.Infrastructure.csproj (in 6.57 sec).
-#16 12.41   Restored /source/src/Consolidation/CashFlow.Consolidation.Worker/CashFlow.Consolidation.Worker.csproj (in 6.57 sec).
-#16 12.42   Restored /source/src/Consolidation/CashFlow.Consolidation.Domain/CashFlow.Consolidation.Domain.csproj (in 8 ms).
-#16 DONE 13.4s
+#16 2.878   Determining projects to restore...
+#16 9.358   Restored /source/src/Consolidation/CashFlow.Consolidation.Domain/CashFlow.Consolidation.Domain.csproj (in 651 ms).
+#16 15.80   Restored /source/src/Consolidation/CashFlow.Consolidation.Application/CashFlow.Consolidation.Application.csproj (in 7.12 sec).
+#16 15.80   Restored /source/src/BuildingBlocks/CashFlow.BuildingBlocks.Messaging.RabbitMq/CashFlow.BuildingBlocks.Messaging.RabbitMq.csproj (in 7.16 sec).
+#16 15.81   Restored /source/src/BuildingBlocks/CashFlow.BuildingBlocks.Persistence.Postgres/CashFlow.BuildingBlocks.Persistence.Postgres.csproj (in 7.18 sec).
+#16 15.81   Restored /source/src/Consolidation/CashFlow.Consolidation.Infrastructure/CashFlow.Consolidation.Infrastructure.csproj (in 6.41 sec).
+#16 15.85   Restored /source/src/BuildingBlocks/CashFlow.BuildingBlocks.Hosting/CashFlow.BuildingBlocks.Hosting.csproj (in 7.21 sec).
+#16 15.89   Restored /source/src/Consolidation/CashFlow.Consolidation.Worker/CashFlow.Consolidation.Worker.csproj (in 7.21 sec).
+#16 ...
 
-#15 [consolidation-api build 5/6] RUN dotnet restore "src/Consolidation/CashFlow.Consolidation.Api/CashFlow.Consolidation.Api.csproj"
-#15 ...
+#14 [consolidation-api build 5/6] RUN dotnet restore "src/Consolidation/CashFlow.Consolidation.Api/CashFlow.Consolidation.Api.csproj"
+#14 16.66   Restored /source/src/BuildingBlocks/CashFlow.BuildingBlocks.Messaging.RabbitMq/CashFlow.BuildingBlocks.Messaging.RabbitMq.csproj (in 8.05 sec).
+#14 16.66   Restored /source/src/Consolidation/CashFlow.Consolidation.Application/CashFlow.Consolidation.Application.csproj (in 8.03 sec).
+#14 16.66   Restored /source/src/BuildingBlocks/CashFlow.BuildingBlocks.Persistence.Postgres/CashFlow.BuildingBlocks.Persistence.Postgres.csproj (in 7.21 sec).
+#14 16.73   Restored /source/src/Consolidation/CashFlow.Consolidation.Infrastructure/CashFlow.Consolidation.Infrastructure.csproj (in 8.05 sec).
+#14 16.81   Restored /source/src/BuildingBlocks/CashFlow.BuildingBlocks.Hosting/CashFlow.BuildingBlocks.Hosting.csproj (in 8.21 sec).
+#14 16.84   Restored /source/src/Consolidation/CashFlow.Consolidation.Api/CashFlow.Consolidation.Api.csproj (in 8.21 sec).
+#14 ...
 
-#14 [management-api build 5/6] RUN dotnet restore "src/Management/CashFlow.Management.Api/CashFlow.Management.Api.csproj"
-#14 13.48   Restored /source/src/BuildingBlocks/CashFlow.BuildingBlocks.Messaging.RabbitMq/CashFlow.BuildingBlocks.Messaging.RabbitMq.csproj (in 7.25 sec).
-#14 13.48   Restored /source/src/Management/CashFlow.Management.Infrastructure/CashFlow.Management.Infrastructure.csproj (in 7.24 sec).
-#14 13.48   Restored /source/src/Management/CashFlow.Management.Application/CashFlow.Management.Application.csproj (in 6.71 sec).
-#14 13.53   Restored /source/src/BuildingBlocks/CashFlow.BuildingBlocks.Persistence.Postgres/CashFlow.BuildingBlocks.Persistence.Postgres.csproj (in 7.24 sec).
-#14 13.53   Restored /source/src/BuildingBlocks/CashFlow.BuildingBlocks.Hosting/CashFlow.BuildingBlocks.Hosting.csproj (in 7.36 sec).
-#14 13.55   Restored /source/src/Management/CashFlow.Management.Api/CashFlow.Management.Api.csproj (in 7.34 sec).
-#14 DONE 13.9s
+#16 [consolidation-worker build 5/6] RUN dotnet restore "src/Consolidation/CashFlow.Consolidation.Worker/CashFlow.Consolidation.Worker.csproj"
+#16 DONE 17.0s
 
-#15 [consolidation-api build 5/6] RUN dotnet restore "src/Consolidation/CashFlow.Consolidation.Api/CashFlow.Consolidation.Api.csproj"
-#15 13.53   Restored /source/src/Consolidation/CashFlow.Consolidation.Application/CashFlow.Consolidation.Application.csproj (in 6.22 sec).
-#15 13.55   Restored /source/src/BuildingBlocks/CashFlow.BuildingBlocks.Hosting/CashFlow.BuildingBlocks.Hosting.csproj (in 5.64 sec).
-#15 13.59   Restored /source/src/BuildingBlocks/CashFlow.BuildingBlocks.Messaging.RabbitMq/CashFlow.BuildingBlocks.Messaging.RabbitMq.csproj (in 6.25 sec).
-#15 13.59   Restored /source/src/BuildingBlocks/CashFlow.BuildingBlocks.Persistence.Postgres/CashFlow.BuildingBlocks.Persistence.Postgres.csproj (in 6.23 sec).
-#15 13.59   Restored /source/src/Consolidation/CashFlow.Consolidation.Api/CashFlow.Consolidation.Api.csproj (in 6.26 sec).
-#15 13.60   Restored /source/src/Consolidation/CashFlow.Consolidation.Infrastructure/CashFlow.Consolidation.Infrastructure.csproj (in 6.25 sec).
-#15 DONE 14.0s
+#14 [consolidation-api build 5/6] RUN dotnet restore "src/Consolidation/CashFlow.Consolidation.Api/CashFlow.Consolidation.Api.csproj"
+#14 DONE 17.1s
 
 #17 [consolidation-api build 6/6] RUN dotnet publish "src/Consolidation/CashFlow.Consolidation.Api/CashFlow.Consolidation.Api.csproj" -c Release --no-restore -o /app -p:UseAppHost=false
 #17 ...
 
-#18 [consolidation-worker build 6/6] RUN dotnet publish "src/Consolidation/CashFlow.Consolidation.Worker/CashFlow.Consolidation.Worker.csproj" -c Release --no-restore -o /app -p:UseAppHost=false
+#15 [management-api build 5/6] RUN dotnet restore "src/Management/CashFlow.Management.Api/CashFlow.Management.Api.csproj"
+#15 16.82   Restored /source/src/Management/CashFlow.Management.Application/CashFlow.Management.Application.csproj (in 8.12 sec).
+#15 16.82   Restored /source/src/BuildingBlocks/CashFlow.BuildingBlocks.Persistence.Postgres/CashFlow.BuildingBlocks.Persistence.Postgres.csproj (in 8.09 sec).
+#15 16.83   Restored /source/src/BuildingBlocks/CashFlow.BuildingBlocks.Messaging.RabbitMq/CashFlow.BuildingBlocks.Messaging.RabbitMq.csproj (in 8.1 sec).
+#15 16.84   Restored /source/src/Management/CashFlow.Management.Infrastructure/CashFlow.Management.Infrastructure.csproj (in 8.11 sec).
+#15 17.00   Restored /source/src/BuildingBlocks/CashFlow.BuildingBlocks.Hosting/CashFlow.BuildingBlocks.Hosting.csproj (in 8.3 sec).
+#15 17.01   Restored /source/src/Management/CashFlow.Management.Api/CashFlow.Management.Api.csproj (in 7.8 sec).
+#15 DONE 17.2s
+
+#18 [management-api build 6/6] RUN dotnet publish "src/Management/CashFlow.Management.Api/CashFlow.Management.Api.csproj" -c Release --no-restore -o /app -p:UseAppHost=false
 #18 ...
 
-#19 [management-api build 6/6] RUN dotnet publish "src/Management/CashFlow.Management.Api/CashFlow.Management.Api.csproj" -c Release --no-restore -o /app -p:UseAppHost=false
+#19 [consolidation-worker build 6/6] RUN dotnet publish "src/Consolidation/CashFlow.Consolidation.Worker/CashFlow.Consolidation.Worker.csproj" -c Release --no-restore -o /app -p:UseAppHost=false
 #19 ...
 
-#18 [consolidation-worker build 6/6] RUN dotnet publish "src/Consolidation/CashFlow.Consolidation.Worker/CashFlow.Consolidation.Worker.csproj" -c Release --no-restore -o /app -p:UseAppHost=false
-#18 27.21   CashFlow.Consolidation.Domain -> /source/src/Consolidation/CashFlow.Consolidation.Domain/bin/Release/net10.0/CashFlow.Consolidation.Domain.dll
-#18 27.24   CashFlow.BuildingBlocks.Persistence.Postgres -> /source/src/BuildingBlocks/CashFlow.BuildingBlocks.Persistence.Postgres/bin/Release/net10.0/CashFlow.BuildingBlocks.Persistence.Postgres.dll
-#18 27.26   CashFlow.BuildingBlocks.Messaging.RabbitMq -> /source/src/BuildingBlocks/CashFlow.BuildingBlocks.Messaging.RabbitMq/bin/Release/net10.0/CashFlow.BuildingBlocks.Messaging.RabbitMq.dll
-#18 27.35   CashFlow.BuildingBlocks.Hosting -> /source/src/BuildingBlocks/CashFlow.BuildingBlocks.Hosting/bin/Release/net10.0/CashFlow.BuildingBlocks.Hosting.dll
-#18 29.51   CashFlow.Consolidation.Application -> /source/src/Consolidation/CashFlow.Consolidation.Application/bin/Release/net10.0/CashFlow.Consolidation.Application.dll
-#18 ...
-
-#19 [management-api build 6/6] RUN dotnet publish "src/Management/CashFlow.Management.Api/CashFlow.Management.Api.csproj" -c Release --no-restore -o /app -p:UseAppHost=false
-#19 27.17   CashFlow.BuildingBlocks.Messaging.RabbitMq -> /source/src/BuildingBlocks/CashFlow.BuildingBlocks.Messaging.RabbitMq/bin/Release/net10.0/CashFlow.BuildingBlocks.Messaging.RabbitMq.dll
-#19 27.21   CashFlow.Management.Domain -> /source/src/Management/CashFlow.Management.Domain/bin/Release/net10.0/CashFlow.Management.Domain.dll
-#19 27.39   CashFlow.BuildingBlocks.Hosting -> /source/src/BuildingBlocks/CashFlow.BuildingBlocks.Hosting/bin/Release/net10.0/CashFlow.BuildingBlocks.Hosting.dll
-#19 27.47   CashFlow.BuildingBlocks.Persistence.Postgres -> /source/src/BuildingBlocks/CashFlow.BuildingBlocks.Persistence.Postgres/bin/Release/net10.0/CashFlow.BuildingBlocks.Persistence.Postgres.dll
-#19 31.42   CashFlow.Management.Application -> /source/src/Management/CashFlow.Management.Application/bin/Release/net10.0/CashFlow.Management.Application.dll
-#19 ...
-
-#18 [consolidation-worker build 6/6] RUN dotnet publish "src/Consolidation/CashFlow.Consolidation.Worker/CashFlow.Consolidation.Worker.csproj" -c Release --no-restore -o /app -p:UseAppHost=false
-#18 35.75   CashFlow.Consolidation.Infrastructure -> /source/src/Consolidation/CashFlow.Consolidation.Infrastructure/bin/Release/net10.0/CashFlow.Consolidation.Infrastructure.dll
+#18 [management-api build 6/6] RUN dotnet publish "src/Management/CashFlow.Management.Api/CashFlow.Management.Api.csproj" -c Release --no-restore -o /app -p:UseAppHost=false
+#18 34.63   CashFlow.BuildingBlocks.Persistence.Postgres -> /source/src/BuildingBlocks/CashFlow.BuildingBlocks.Persistence.Postgres/bin/Release/net10.0/CashFlow.BuildingBlocks.Persistence.Postgres.dll
+#18 34.64   CashFlow.BuildingBlocks.Hosting -> /source/src/BuildingBlocks/CashFlow.BuildingBlocks.Hosting/bin/Release/net10.0/CashFlow.BuildingBlocks.Hosting.dll
+#18 34.68   CashFlow.Management.Domain -> /source/src/Management/CashFlow.Management.Domain/bin/Release/net10.0/CashFlow.Management.Domain.dll
+#18 34.71   CashFlow.BuildingBlocks.Messaging.RabbitMq -> /source/src/BuildingBlocks/CashFlow.BuildingBlocks.Messaging.RabbitMq/bin/Release/net10.0/CashFlow.BuildingBlocks.Messaging.RabbitMq.dll
+#18 38.31   CashFlow.Management.Application -> /source/src/Management/CashFlow.Management.Application/bin/Release/net10.0/CashFlow.Management.Application.dll
 #18 ...
 
 #17 [consolidation-api build 6/6] RUN dotnet publish "src/Consolidation/CashFlow.Consolidation.Api/CashFlow.Consolidation.Api.csproj" -c Release --no-restore -o /app -p:UseAppHost=false
-#17 26.93   CashFlow.Consolidation.Domain -> /source/src/Consolidation/CashFlow.Consolidation.Domain/bin/Release/net10.0/CashFlow.Consolidation.Domain.dll
-#17 26.94   CashFlow.BuildingBlocks.Messaging.RabbitMq -> /source/src/BuildingBlocks/CashFlow.BuildingBlocks.Messaging.RabbitMq/bin/Release/net10.0/CashFlow.BuildingBlocks.Messaging.RabbitMq.dll
-#17 27.04   CashFlow.BuildingBlocks.Hosting -> /source/src/BuildingBlocks/CashFlow.BuildingBlocks.Hosting/bin/Release/net10.0/CashFlow.BuildingBlocks.Hosting.dll
-#17 27.17   CashFlow.BuildingBlocks.Persistence.Postgres -> /source/src/BuildingBlocks/CashFlow.BuildingBlocks.Persistence.Postgres/bin/Release/net10.0/CashFlow.BuildingBlocks.Persistence.Postgres.dll
-#17 30.39   CashFlow.Consolidation.Application -> /source/src/Consolidation/CashFlow.Consolidation.Application/bin/Release/net10.0/CashFlow.Consolidation.Application.dll
-#17 35.19   CashFlow.Consolidation.Infrastructure -> /source/src/Consolidation/CashFlow.Consolidation.Infrastructure/bin/Release/net10.0/CashFlow.Consolidation.Infrastructure.dll
+#17 35.21   CashFlow.Consolidation.Domain -> /source/src/Consolidation/CashFlow.Consolidation.Domain/bin/Release/net10.0/CashFlow.Consolidation.Domain.dll
+#17 35.39   CashFlow.BuildingBlocks.Persistence.Postgres -> /source/src/BuildingBlocks/CashFlow.BuildingBlocks.Persistence.Postgres/bin/Release/net10.0/CashFlow.BuildingBlocks.Persistence.Postgres.dll
+#17 35.60   CashFlow.BuildingBlocks.Messaging.RabbitMq -> /source/src/BuildingBlocks/CashFlow.BuildingBlocks.Messaging.RabbitMq/bin/Release/net10.0/CashFlow.BuildingBlocks.Messaging.RabbitMq.dll
+#17 35.73   CashFlow.BuildingBlocks.Hosting -> /source/src/BuildingBlocks/CashFlow.BuildingBlocks.Hosting/bin/Release/net10.0/CashFlow.BuildingBlocks.Hosting.dll
+#17 39.33   CashFlow.Consolidation.Application -> /source/src/Consolidation/CashFlow.Consolidation.Application/bin/Release/net10.0/CashFlow.Consolidation.Application.dll
 #17 ...
 
-#19 [management-api build 6/6] RUN dotnet publish "src/Management/CashFlow.Management.Api/CashFlow.Management.Api.csproj" -c Release --no-restore -o /app -p:UseAppHost=false
-#19 36.11   CashFlow.Management.Infrastructure -> /source/src/Management/CashFlow.Management.Infrastructure/bin/Release/net10.0/CashFlow.Management.Infrastructure.dll
+#18 [management-api build 6/6] RUN dotnet publish "src/Management/CashFlow.Management.Api/CashFlow.Management.Api.csproj" -c Release --no-restore -o /app -p:UseAppHost=false
+#18 43.71   CashFlow.Management.Infrastructure -> /source/src/Management/CashFlow.Management.Infrastructure/bin/Release/net10.0/CashFlow.Management.Infrastructure.dll
+#18 ...
+
+#19 [consolidation-worker build 6/6] RUN dotnet publish "src/Consolidation/CashFlow.Consolidation.Worker/CashFlow.Consolidation.Worker.csproj" -c Release --no-restore -o /app -p:UseAppHost=false
+#19 35.02   CashFlow.Consolidation.Domain -> /source/src/Consolidation/CashFlow.Consolidation.Domain/bin/Release/net10.0/CashFlow.Consolidation.Domain.dll
+#19 35.06   CashFlow.BuildingBlocks.Persistence.Postgres -> /source/src/BuildingBlocks/CashFlow.BuildingBlocks.Persistence.Postgres/bin/Release/net10.0/CashFlow.BuildingBlocks.Persistence.Postgres.dll
+#19 35.10   CashFlow.BuildingBlocks.Messaging.RabbitMq -> /source/src/BuildingBlocks/CashFlow.BuildingBlocks.Messaging.RabbitMq/bin/Release/net10.0/CashFlow.BuildingBlocks.Messaging.RabbitMq.dll
+#19 35.56   CashFlow.BuildingBlocks.Hosting -> /source/src/BuildingBlocks/CashFlow.BuildingBlocks.Hosting/bin/Release/net10.0/CashFlow.BuildingBlocks.Hosting.dll
+#19 37.26   CashFlow.Consolidation.Application -> /source/src/Consolidation/CashFlow.Consolidation.Application/bin/Release/net10.0/CashFlow.Consolidation.Application.dll
+#19 44.66   CashFlow.Consolidation.Infrastructure -> /source/src/Consolidation/CashFlow.Consolidation.Infrastructure/bin/Release/net10.0/CashFlow.Consolidation.Infrastructure.dll
 #19 ...
 
-#18 [consolidation-worker build 6/6] RUN dotnet publish "src/Consolidation/CashFlow.Consolidation.Worker/CashFlow.Consolidation.Worker.csproj" -c Release --no-restore -o /app -p:UseAppHost=false
-#18 38.30   CashFlow.Consolidation.Worker -> /source/src/Consolidation/CashFlow.Consolidation.Worker/bin/Release/net10.0/CashFlow.Consolidation.Worker.dll
-#18 38.56   CashFlow.Consolidation.Worker -> /app/
-#18 DONE 39.0s
+#17 [consolidation-api build 6/6] RUN dotnet publish "src/Consolidation/CashFlow.Consolidation.Api/CashFlow.Consolidation.Api.csproj" -c Release --no-restore -o /app -p:UseAppHost=false
+#17 44.75   CashFlow.Consolidation.Infrastructure -> /source/src/Consolidation/CashFlow.Consolidation.Infrastructure/bin/Release/net10.0/CashFlow.Consolidation.Infrastructure.dll
+#17 ...
 
-#19 [management-api build 6/6] RUN dotnet publish "src/Management/CashFlow.Management.Api/CashFlow.Management.Api.csproj" -c Release --no-restore -o /app -p:UseAppHost=false
-#19 ...
+#19 [consolidation-worker build 6/6] RUN dotnet publish "src/Consolidation/CashFlow.Consolidation.Worker/CashFlow.Consolidation.Worker.csproj" -c Release --no-restore -o /app -p:UseAppHost=false
+#19 48.30   CashFlow.Consolidation.Worker -> /source/src/Consolidation/CashFlow.Consolidation.Worker/bin/Release/net10.0/CashFlow.Consolidation.Worker.dll
+#19 48.79   CashFlow.Consolidation.Worker -> /app/
+#19 DONE 49.8s
+
+#18 [management-api build 6/6] RUN dotnet publish "src/Management/CashFlow.Management.Api/CashFlow.Management.Api.csproj" -c Release --no-restore -o /app -p:UseAppHost=false
+#18 ...
+
+#17 [consolidation-api build 6/6] RUN dotnet publish "src/Consolidation/CashFlow.Consolidation.Api/CashFlow.Consolidation.Api.csproj" -c Release --no-restore -o /app -p:UseAppHost=false
+#17 50.81   CashFlow.Consolidation.Api -> /source/src/Consolidation/CashFlow.Consolidation.Api/bin/Release/net10.0/CashFlow.Consolidation.Api.dll
+#17 51.02   CashFlow.Consolidation.Api -> /app/
+#17 ...
 
 #20 [consolidation-worker runtime 2/6] RUN apk add --no-cache tzdata icu-libs
 #20 CACHED
@@ -150,182 +171,158 @@ Docker Compose version v2.39.2-desktop.1
 #21 [consolidation-worker runtime 3/6] WORKDIR /app
 #21 CACHED
 
-#22 [consolidation-worker runtime 4/6] COPY --from=build /app ./
-#22 DONE 0.2s
+#18 [management-api build 6/6] RUN dotnet publish "src/Management/CashFlow.Management.Api/CashFlow.Management.Api.csproj" -c Release --no-restore -o /app -p:UseAppHost=false
+#18 51.29   CashFlow.Management.Api -> /source/src/Management/CashFlow.Management.Api/bin/Release/net10.0/CashFlow.Management.Api.dll
+#18 51.51   CashFlow.Management.Api -> /app/
+#18 ...
 
 #17 [consolidation-api build 6/6] RUN dotnet publish "src/Consolidation/CashFlow.Consolidation.Api/CashFlow.Consolidation.Api.csproj" -c Release --no-restore -o /app -p:UseAppHost=false
-#17 ...
+#17 DONE 51.7s
+
+#22 [consolidation-worker runtime 4/6] COPY --from=build /app ./
+#22 DONE 0.4s
 
 #23 [consolidation-worker runtime 5/6] COPY deploy/docker/entrypoint.sh /app/entrypoint.sh
-#23 DONE 0.2s
+#23 DONE 0.1s
+
+#18 [management-api build 6/6] RUN dotnet publish "src/Management/CashFlow.Management.Api/CashFlow.Management.Api.csproj" -c Release --no-restore -o /app -p:UseAppHost=false
+#18 DONE 51.8s
 
 #24 [consolidation-worker runtime 6/6] RUN chmod +x /app/entrypoint.sh
 #24 ...
 
-#17 [consolidation-api build 6/6] RUN dotnet publish "src/Consolidation/CashFlow.Consolidation.Api/CashFlow.Consolidation.Api.csproj" -c Release --no-restore -o /app -p:UseAppHost=false
-#17 39.35   CashFlow.Consolidation.Api -> /source/src/Consolidation/CashFlow.Consolidation.Api/bin/Release/net10.0/CashFlow.Consolidation.Api.dll
-#17 39.57   CashFlow.Consolidation.Api -> /app/
-#17 DONE 40.5s
+#25 [consolidation-api runtime 2/6] RUN apk add --no-cache tzdata icu-libs
+#25 CACHED
 
-#19 [management-api build 6/6] RUN dotnet publish "src/Management/CashFlow.Management.Api/CashFlow.Management.Api.csproj" -c Release --no-restore -o /app -p:UseAppHost=false
-#19 40.24   CashFlow.Management.Api -> /source/src/Management/CashFlow.Management.Api/bin/Release/net10.0/CashFlow.Management.Api.dll
-#19 40.63   CashFlow.Management.Api -> /app/
-#19 ...
-
-#24 [consolidation-worker runtime 6/6] RUN chmod +x /app/entrypoint.sh
-#24 DONE 1.7s
-
-#25 [consolidation-worker] exporting to image
-#25 exporting layers
-#25 ...
-
-#19 [management-api build 6/6] RUN dotnet publish "src/Management/CashFlow.Management.Api/CashFlow.Management.Api.csproj" -c Release --no-restore -o /app -p:UseAppHost=false
-#19 DONE 41.3s
-
-#25 [consolidation-worker] exporting to image
-#25 ...
-
-#26 [consolidation-api runtime 2/6] RUN apk add --no-cache tzdata icu-libs
+#26 [consolidation-api runtime 3/6] WORKDIR /app
 #26 CACHED
 
-#27 [consolidation-api runtime 3/6] WORKDIR /app
+#24 [consolidation-worker runtime 6/6] RUN chmod +x /app/entrypoint.sh
+#24 DONE 0.5s
+
+#27 [management-api runtime 2/6] RUN apk add --no-cache tzdata icu-libs
 #27 CACHED
 
-#28 [consolidation-api runtime 4/6] COPY --from=build /app ./
-#28 DONE 0.2s
+#28 [management-api runtime 3/6] WORKDIR /app
+#28 CACHED
 
-#25 [consolidation-worker] exporting to image
-#25 ...
-
-#29 [consolidation-api runtime 5/6] COPY deploy/docker/entrypoint.sh /app/entrypoint.sh
+#29 [consolidation-api runtime 4/6] COPY --from=build /app ./
 #29 DONE 0.2s
 
-#30 [management-api runtime 2/6] RUN apk add --no-cache tzdata icu-libs
-#30 CACHED
+#30 [consolidation-worker] exporting to image
+#30 exporting layers
+#30 ...
 
-#31 [management-api runtime 3/6] WORKDIR /app
-#31 CACHED
+#31 [management-api runtime 4/6] COPY --from=build /app ./
+#31 DONE 0.3s
 
-#25 [consolidation-worker] exporting to image
-#25 exporting layers 0.9s done
-#25 exporting manifest sha256:57189bb5bd3bf2812f3dea3cd4318968ed6ecef62da0f8607dac1c13507b4c88 0.1s done
-#25 exporting config sha256:98b85230fb98f6747c7da03ed0a636973d45c80feb04ceb020c6a57b3db70ea2
-#25 ...
-
-#32 [management-api runtime 4/6] COPY --from=build /app ./
-#32 DONE 0.2s
-
-#25 [consolidation-worker] exporting to image
-#25 exporting config sha256:98b85230fb98f6747c7da03ed0a636973d45c80feb04ceb020c6a57b3db70ea2 0.1s done
-#25 exporting attestation manifest sha256:af529224d8151909cafb2f611d58f2e8aab049e5086072261ad6bed34448ab9d
-#25 exporting attestation manifest sha256:af529224d8151909cafb2f611d58f2e8aab049e5086072261ad6bed34448ab9d 0.1s done
-#25 exporting manifest list sha256:a9ebf0f5312217edd5fe90a868ba823afa67beff207933ecd0fe9efc7f5f9382
-#25 ...
+#32 [consolidation-api runtime 5/6] COPY deploy/docker/entrypoint.sh /app/entrypoint.sh
+#32 DONE 0.4s
 
 #33 [management-api runtime 5/6] COPY deploy/docker/entrypoint.sh /app/entrypoint.sh
-#33 DONE 0.3s
+#33 DONE 0.2s
 
-#34 [consolidation-api runtime 6/6] RUN chmod +x /app/entrypoint.sh
+#34 [management-api runtime 6/6] RUN chmod +x /app/entrypoint.sh
 #34 DONE 0.6s
 
-#25 [consolidation-worker] exporting to image
-#25 exporting manifest list sha256:a9ebf0f5312217edd5fe90a868ba823afa67beff207933ecd0fe9efc7f5f9382 0.1s done
-#25 naming to docker.io/cashflow/consolidation-worker:latest 0.0s done
-#25 unpacking to docker.io/cashflow/consolidation-worker:latest
-#25 unpacking to docker.io/cashflow/consolidation-worker:latest 0.4s done
-#25 DONE 1.8s
+#35 [consolidation-api runtime 6/6] RUN chmod +x /app/entrypoint.sh
+#35 DONE 0.6s
 
-#35 [consolidation-api] exporting to image
-#35 ...
+#36 [management-api] exporting to image
+#36 ...
 
-#36 [management-api runtime 6/6] RUN chmod +x /app/entrypoint.sh
-#36 DONE 0.7s
+#30 [consolidation-worker] exporting to image
+#30 exporting layers 0.8s done
+#30 exporting manifest sha256:16cbd5ba5fbe2199fc258c4fc3d6906146f16c2a011a3f7e5608f6414761a7c3 0.0s done
+#30 exporting config sha256:a465a5f6bf81093f134bf34aefdcb4cd073f9a1d869ed837585d7fdb9df6021a 0.0s done
+#30 exporting attestation manifest sha256:498cc029605c48bd2ab7e6e32f8835abb14936d6bb75ee46d593a8ffc1bdfd1c 0.1s done
+#30 exporting manifest list sha256:66eaf21a1e3538a9bea84437d184fd3a72fc04a5405528335c4edc54e8d6b9b8 0.0s done
+#30 naming to docker.io/cashflow/consolidation-worker:latest done
+#30 unpacking to docker.io/cashflow/consolidation-worker:latest 0.5s done
+#30 DONE 1.7s
 
-#37 [management-api] exporting to image
+#37 [consolidation-api] exporting to image
+#37 exporting layers 1.1s done
+#37 exporting manifest sha256:75fd0afc46efc178e6e68705216412ad7bc4499e8c7668656b492b4ff1f47bbf 0.0s done
+#37 exporting config sha256:45507e2eb62c1970bcbc22aff6adc2ef8d61dd04e580fc057d4afd327ab435c5 0.1s done
+#37 exporting attestation manifest sha256:e523d2517aef5e976390e9a1a8591384988d012cb9f9e1a483f67c5f20d906b4
+#37 exporting attestation manifest sha256:e523d2517aef5e976390e9a1a8591384988d012cb9f9e1a483f67c5f20d906b4 0.1s done
+#37 exporting manifest list sha256:41c460ea8aee8d369158dd80c32cd4e777b1acb9eecf7d268a0c3311418b86c3 0.1s done
+#37 naming to docker.io/cashflow/consolidation-api:latest
 #37 ...
 
 #38 [consolidation-worker] resolving provenance for metadata file
-#38 DONE 0.0s
+#38 DONE 0.1s
 
-#37 [management-api] exporting to image
-#37 exporting layers 1.0s done
-#37 exporting manifest sha256:55398bf023c426d93049d8e0574a635a1518399cd610ba12eeb9dafd9614ce8a 0.1s done
-#37 exporting config sha256:337bf61f3e3e57e2f40dc29d70d24061fa5d0634f95f1fb72632e7f2b4060d73 0.0s done
-#37 exporting attestation manifest sha256:75196684c3aa196b33cbd3c9e37ea1014f5c45fa3ff03b76532232a660e3360c
-#37 exporting attestation manifest sha256:75196684c3aa196b33cbd3c9e37ea1014f5c45fa3ff03b76532232a660e3360c 0.1s done
-#37 exporting manifest list sha256:beb8cb18784f92be2fb28e39dde41bb63827eab586402e61e46331885d98fbd7 0.0s done
-#37 naming to docker.io/cashflow/management-api:latest
-#37 ...
+#37 [consolidation-api] exporting to image
+#37 naming to docker.io/cashflow/consolidation-api:latest 0.0s done
+#37 unpacking to docker.io/cashflow/consolidation-api:latest
+#37 unpacking to docker.io/cashflow/consolidation-api:latest 0.3s done
+#37 DONE 1.8s
 
-#35 [consolidation-api] exporting to image
-#35 exporting layers 1.1s done
-#35 exporting manifest sha256:3927cdd0c299c8a5530c5193ca39ad0cdca8e4afc348eb78b6136b34d7b55d48 0.1s done
-#35 exporting config sha256:fe241e5b2099920b5449a6864716da1894c28b053a8821dd89e7b87da990ea69 0.1s done
-#35 exporting attestation manifest sha256:da566cdb7ccaf93fb58bdbfaba420388365ea528c35530f27b30eca377dc6ddd 0.1s done
-#35 exporting manifest list sha256:36b01189b1285ef4de039e18a53e344267038f50c7eee5c70a5c735e81d39094 0.0s done
-#35 naming to docker.io/cashflow/consolidation-api:latest 0.0s done
-#35 unpacking to docker.io/cashflow/consolidation-api:latest 0.3s done
-#35 DONE 2.0s
-
-#37 [management-api] exporting to image
-#37 naming to docker.io/cashflow/management-api:latest 0.0s done
-#37 unpacking to docker.io/cashflow/management-api:latest
-#37 unpacking to docker.io/cashflow/management-api:latest 0.3s done
-#37 DONE 1.7s
+#36 [management-api] exporting to image
+#36 exporting layers 1.1s done
+#36 exporting manifest sha256:3b10b0f00fa71cbdd3f5603dc3a1f44b7a5b31084215c86686cee6f846c0116a 0.1s done
+#36 exporting config sha256:96a7b965ee49b1084b7e47ead7ee5dd5476ae4d9a93a4cadae9eaca59824d18a 0.1s done
+#36 exporting attestation manifest sha256:7c902d4b1609a50e72536269f0ca84909d1ef56b50a1a01849f90c977b5f63c6 0.2s done
+#36 exporting manifest list sha256:33fbde10dc444bc1a92d26d5d41aa7425234e121acae2c2d493194ee42d7fb46 0.0s done
+#36 naming to docker.io/cashflow/management-api:latest done
+#36 unpacking to docker.io/cashflow/management-api:latest 0.2s done
+#36 DONE 1.8s
 
 #39 [consolidation-api] resolving provenance for metadata file
-#39 DONE 0.0s
+#39 DONE 0.1s
 
 #40 [management-api] resolving provenance for metadata file
 #40 DONE 0.0s
- cashflow/consolidation-api  Built
  cashflow/management-api  Built
  cashflow/consolidation-worker  Built
- Container cashflow-aspire-dashboard-1  Running
+ cashflow/consolidation-api  Built
  Container cashflow-postgres-consolidation-1  Running
- Container cashflow-consolidation-api-1  Recreate
- Container cashflow-rabbitmq-1  Running
  Container cashflow-postgres-management-1  Running
+ Container cashflow-aspire-dashboard-1  Running
+ Container cashflow-rabbitmq-1  Running
+ Container cashflow-consolidation-worker-2  Recreate
  Container cashflow-management-api-1  Recreate
- Container cashflow-consolidation-worker-1  Recreate
- Container cashflow-management-api-1  Recreated
+ Container cashflow-consolidation-api-1  Recreate
  Container cashflow-consolidation-api-1  Recreated
- Container cashflow-consolidation-worker-1  Recreated
+ Container cashflow-consolidation-worker-2  Recreated
+ Container cashflow-management-api-1  Recreated
+ Container cashflow-postgres-management-1  Waiting
+ Container cashflow-postgres-consolidation-1  Waiting
  Container cashflow-postgres-consolidation-1  Waiting
  Container cashflow-rabbitmq-1  Waiting
- Container cashflow-postgres-consolidation-1  Waiting
- Container cashflow-postgres-management-1  Waiting
  Container cashflow-postgres-consolidation-1  Healthy
+ Container cashflow-rabbitmq-1  Healthy
+ Container cashflow-consolidation-worker-2  Starting
  Container cashflow-postgres-management-1  Healthy
  Container cashflow-management-api-1  Starting
  Container cashflow-postgres-consolidation-1  Healthy
  Container cashflow-consolidation-api-1  Starting
- Container cashflow-rabbitmq-1  Healthy
- Container cashflow-consolidation-worker-1  Starting
- Container cashflow-consolidation-api-1  Started
- Container cashflow-consolidation-worker-1  Started
+ Container cashflow-consolidation-worker-2  Started
  Container cashflow-management-api-1  Started
- Container cashflow-consolidation-worker-1  Waiting
+ Container cashflow-consolidation-api-1  Started
+ Container cashflow-consolidation-worker-2  Waiting
+ Container cashflow-aspire-dashboard-1  Waiting
  Container cashflow-consolidation-api-1  Waiting
  Container cashflow-postgres-management-1  Waiting
- Container cashflow-aspire-dashboard-1  Waiting
  Container cashflow-postgres-consolidation-1  Waiting
  Container cashflow-rabbitmq-1  Waiting
  Container cashflow-management-api-1  Waiting
- Container cashflow-rabbitmq-1  Healthy
- Container cashflow-postgres-consolidation-1  Healthy
  Container cashflow-postgres-management-1  Healthy
+ Container cashflow-postgres-consolidation-1  Healthy
  Container cashflow-aspire-dashboard-1  Healthy
- Container cashflow-consolidation-api-1  Healthy
+ Container cashflow-rabbitmq-1  Healthy
+ Container cashflow-consolidation-worker-2  Healthy
  Container cashflow-management-api-1  Healthy
- Container cashflow-consolidation-worker-1  Healthy
+ Container cashflow-consolidation-api-1  Healthy
 
 NAME                                IMAGE                                           COMMAND                  SERVICE                  CREATED          STATUS                   PORTS
-cashflow-aspire-dashboard-1         mcr.microsoft.com/dotnet/aspire-dashboard:9.5   "dotnet /app/Aspire.…"   aspire-dashboard         10 minutes ago   Up About a minute        0.0.0.0:18888->18888/tcp, [::]:18888->18888/tcp
-cashflow-consolidation-api-1        cashflow/consolidation-api                      "/app/entrypoint.sh"     consolidation-api        9 seconds ago    Up 7 seconds (healthy)   0.0.0.0:5200->8080/tcp, [::]:5200->8080/tcp
-cashflow-consolidation-worker-1     cashflow/consolidation-worker                   "/app/entrypoint.sh"     consolidation-worker     9 seconds ago    Up 7 seconds (healthy)   0.0.0.0:5300->8080/tcp, [::]:5300->8080/tcp
-cashflow-management-api-1           cashflow/management-api                         "/app/entrypoint.sh"     management-api           9 seconds ago    Up 7 seconds (healthy)   0.0.0.0:5100->8080/tcp, [::]:5100->8080/tcp
-cashflow-postgres-consolidation-1   postgres:17-alpine                              "docker-entrypoint.s…"   postgres-consolidation   2 hours ago      Up 2 hours (healthy)     5432/tcp
-cashflow-postgres-management-1      postgres:17-alpine                              "docker-entrypoint.s…"   postgres-management      2 hours ago      Up 2 hours (healthy)     5432/tcp
-cashflow-rabbitmq-1                 rabbitmq:4.1-management-alpine                  "docker-entrypoint.s…"   rabbitmq                 2 hours ago      Up 2 hours (healthy)     0.0.0.0:5672->5672/tcp, [::]:5672->5672/tcp, 0.0.0.0:15672->15672/tcp, [::]:15672->15672/tcp
+cashflow-aspire-dashboard-1         mcr.microsoft.com/dotnet/aspire-dashboard:9.5   "dotnet /app/Aspire.…"   aspire-dashboard         7 hours ago      Up 7 hours               0.0.0.0:18888->18888/tcp, [::]:18888->18888/tcp
+cashflow-consolidation-api-1        cashflow/consolidation-api                      "/app/entrypoint.sh"     consolidation-api        10 seconds ago   Up 7 seconds (healthy)   0.0.0.0:5200->8080/tcp, [::]:5200->8080/tcp
+cashflow-consolidation-worker-2     cashflow/consolidation-worker                   "/app/entrypoint.sh"     consolidation-worker     10 seconds ago   Up 7 seconds (healthy)   0.0.0.0:5300->8080/tcp, [::]:5300->8080/tcp
+cashflow-management-api-1           cashflow/management-api                         "/app/entrypoint.sh"     management-api           10 seconds ago   Up 7 seconds (healthy)   0.0.0.0:5100->8080/tcp, [::]:5100->8080/tcp
+cashflow-postgres-consolidation-1   postgres:17-alpine                              "docker-entrypoint.s…"   postgres-consolidation   9 hours ago      Up 8 hours (healthy)     5432/tcp
+cashflow-postgres-management-1      postgres:17-alpine                              "docker-entrypoint.s…"   postgres-management      9 hours ago      Up 9 hours (healthy)     5432/tcp
+cashflow-rabbitmq-1                 rabbitmq:4.1-management-alpine                  "docker-entrypoint.s…"   rabbitmq                 9 hours ago      Up 8 hours (healthy)     0.0.0.0:5672->5672/tcp, [::]:5672->5672/tcp, 0.0.0.0:15672->15672/tcp, [::]:15672->15672/tcp
 # código de saída: 0

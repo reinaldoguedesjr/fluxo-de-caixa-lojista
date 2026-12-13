@@ -105,6 +105,8 @@ function Invoke-Compose {
     $files = @('-f', 'docker-compose.yml')
     $dashboardUp = (docker ps --format '{{.Names}}' 2>$null) -contains 'cashflow-aspire-dashboard-1'
     if ($env:CASHFLOW_OBSERVABILITY -eq '1' -or $dashboardUp) { $files += @('-f', 'docker-compose.observability.yml') }
+    # Carga (harness/scripts/load.ps1): k6 na rede do Compose e Worker escalável.
+    if ($env:CASHFLOW_LOAD -eq '1') { $files += @('-f', 'docker-compose.load.yml') }
     docker compose @files @args
 }
 

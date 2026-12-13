@@ -2,9 +2,9 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Net.Sockets;
 using System.Text;
+using System.Threading.Channels;
 using CashFlow.BuildingBlocks.Messaging.RabbitMq.Connection;
 using CashFlow.BuildingBlocks.Messaging.RabbitMq.Diagnostics;
-using CashFlow.BuildingBlocks.Messaging.RabbitMq.Resilience;
 using CashFlow.BuildingBlocks.Messaging.RabbitMq.Topology;
 using CashFlow.Management.Infrastructure.Outbox;
 using Microsoft.Extensions.Logging;
@@ -17,9 +17,11 @@ namespace CashFlow.Management.Infrastructure.Messaging;
 
 /// <summary>
 /// Publica mensagens da Outbox com publisher confirms rastreados e <c>mandatory</c> (proposta §3): o método só retorna
-/// quando o broker aceitou a mensagem em fila. Um canal por publisher, protegido por <see cref="ChannelGate"/>, e
-/// timeout por publicação porque um broker em alarme bloqueia sem erro (§3.2). O canal é recriado sob demanda. Cada
-/// publicação abre um span filho do trace da requisição de origem e propaga o <c>traceparent</c> no cabeçalho AMQP (ADR-0013).
+/// quando o broker aceitou a mensagem em fila. Um pool de <see cref="RabbitMqOptions.PublisherChannels"/> canais, cada
+/// um usado por uma publicação de cada vez (ADR-0014): publicações concorrentes nunca partilham um canal, como exige o
+/// guia do cliente .NET. Timeout por publicação porque um broker em alarme bloqueia sem erro (§3.2); canais recriados
+/// sob demanda. Cada publicação abre um span filho do trace da requisição de origem e propaga o <c>traceparent</c>
+/// no cabeçalho AMQP (ADR-0013).
 /// </summary>
 public sealed class RabbitMqEventPublisher(
     RabbitMqConnection connection,
@@ -28,10 +30,11 @@ public sealed class RabbitMqEventPublisher(
     ILogger<RabbitMqEventPublisher> logger,
     TimeProvider timeProvider) : IOutboxPublisher, IAsyncDisposable
 {
-    private readonly ChannelGate _gate = new();
-    private IChannel? _channel;
+    private readonly Channel<PublisherChannelSlot> _slots = CreateSlots(options.Value.PublisherChannels);
 
     public bool IsBlocked => connection.IsBlocked;
+
+    public int MaxConcurrentPublishes => options.Value.PublisherChannels;
 
     public async Task PublishAsync(OutboxMessage message, CancellationToken cancellationToken)
     {
@@ -42,6 +45,21 @@ public sealed class RabbitMqEventPublisher(
             throw new OutboxPublishException(PublishFailureKind.Blocked, $"Conexão bloqueada pelo broker: {connection.BlockedReason}.");
         }
 
+        // A espera por uma vaga usa o token de fora: todas as vagas ocupadas não é silêncio do broker, e não pode
+        // virar timeout de publicação.
+        var slot = await _slots.Reader.ReadAsync(cancellationToken);
+        try
+        {
+            await PublishOnSlotAsync(slot, message, cancellationToken);
+        }
+        finally
+        {
+            _slots.Writer.TryWrite(slot);
+        }
+    }
+
+    private async Task PublishOnSlotAsync(PublisherChannelSlot slot, OutboxMessage message, CancellationToken cancellationToken)
+    {
         var publishTimeout = options.Value.PublishTimeout;
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(publishTimeout);
@@ -49,20 +67,16 @@ public sealed class RabbitMqEventPublisher(
         using var activity = StartPublishActivity(message);
         try
         {
-            await _gate.RunAsync(async token =>
-            {
-                var channel = await GetOrCreateChannelAsync(token);
-                var started = timeProvider.GetTimestamp();
-                await channel.BasicPublishAsync(
-                    CashFlowTopology.EventsExchange,
-                    message.MessageType,
-                    mandatory: true,
-                    BuildProperties(message, activity?.Id ?? message.TraceParent),
-                    Encoding.UTF8.GetBytes(message.Payload),
-                    token);
-                metrics.ConfirmLatency(timeProvider.GetElapsedTime(started).TotalMilliseconds);
-            }, timeout.Token);
-
+            var channel = await GetOrCreateChannelAsync(slot, timeout.Token);
+            var started = timeProvider.GetTimestamp();
+            await channel.BasicPublishAsync(
+                CashFlowTopology.EventsExchange,
+                message.MessageType,
+                mandatory: true,
+                BuildProperties(message, activity?.Id ?? message.TraceParent),
+                Encoding.UTF8.GetBytes(message.Payload),
+                timeout.Token);
+            metrics.ConfirmLatency(timeProvider.GetElapsedTime(started).TotalMilliseconds);
             metrics.Published();
         }
         catch (PublishException exception) when (exception.IsReturn)
@@ -92,8 +106,9 @@ public sealed class RabbitMqEventPublisher(
                     exception);
             }
 
-            // Sem confirm e sem aviso de bloqueio: o broker não responde. Descarta tudo sem esperar o par.
-            _channel = null;
+            // Sem confirm e sem aviso de bloqueio: o broker não responde. Descarta tudo sem esperar o par; os canais das
+            // outras vagas morrem com a conexão e são recriados no próximo uso.
+            slot.Channel = null;
             await connection.ResetAsync(string.Create(CultureInfo.InvariantCulture, $"sem confirm do broker em {publishTimeout.TotalSeconds:F0} s"));
             throw new OutboxPublishException(
                 PublishFailureKind.Blocked,
@@ -104,21 +119,34 @@ public sealed class RabbitMqEventPublisher(
         {
             metrics.PublishFailed("unavailable");
             activity?.SetStatus(ActivityStatusCode.Error, "unavailable");
-            _channel = null;
+            slot.Channel = null;
             throw new OutboxPublishException(PublishFailureKind.Unavailable, "Broker indisponível ou conexão perdida.", exception);
         }
     }
 
     public async ValueTask DisposeAsync()
     {
-        var channel = _channel;
-        _channel = null;
-        if (channel is not null)
+        _slots.Writer.TryComplete();
+        while (_slots.Reader.TryRead(out var slot))
         {
-            await DiscardAsync(channel);
+            var channel = slot.Channel;
+            slot.Channel = null;
+            if (channel is not null)
+            {
+                await DiscardAsync(channel);
+            }
+        }
+    }
+
+    private static Channel<PublisherChannelSlot> CreateSlots(int count)
+    {
+        var slots = Channel.CreateBounded<PublisherChannelSlot>(new BoundedChannelOptions(Math.Max(1, count)) { SingleReader = false, SingleWriter = false });
+        for (var i = 0; i < Math.Max(1, count); i++)
+        {
+            slots.Writer.TryWrite(new PublisherChannelSlot());
         }
 
-        _gate.Dispose();
+        return slots;
     }
 
     private static bool IsUnavailable(Exception exception) =>
@@ -132,17 +160,17 @@ public sealed class RabbitMqEventPublisher(
             or TimeoutException
             or ObjectDisposedException;
 
-    private async Task<IChannel> GetOrCreateChannelAsync(CancellationToken cancellationToken)
+    private async Task<IChannel> GetOrCreateChannelAsync(PublisherChannelSlot slot, CancellationToken cancellationToken)
     {
-        if (_channel is { IsOpen: true } open)
+        if (slot.Channel is { IsOpen: true } open)
         {
             return open;
         }
 
-        if (_channel is not null)
+        if (slot.Channel is not null)
         {
-            await DiscardAsync(_channel);
-            _channel = null;
+            await DiscardAsync(slot.Channel);
+            slot.Channel = null;
         }
 
         var current = await connection.GetAsync(cancellationToken);
@@ -153,7 +181,7 @@ public sealed class RabbitMqEventPublisher(
         channel.ChannelShutdownAsync += OnChannelShutdownAsync;
 
         await CashFlowTopology.DeclareAsync(channel, cancellationToken);
-        _channel = channel;
+        slot.Channel = channel;
         return channel;
     }
 

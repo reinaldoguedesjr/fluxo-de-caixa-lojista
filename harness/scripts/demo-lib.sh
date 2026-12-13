@@ -128,6 +128,8 @@ compose() {
   if [[ "${CASHFLOW_OBSERVABILITY:-}" == "1" ]] || docker ps --format '{{.Names}}' 2>/dev/null | grep -q '^cashflow-aspire-dashboard-1$'; then
     files+=(-f docker-compose.observability.yml)
   fi
+  # Carga (harness/scripts/load.sh): k6 na rede do Compose e Worker escalável.
+  [[ "${CASHFLOW_LOAD:-}" == "1" ]] && files+=(-f docker-compose.load.yml)
   (cd "$HARNESS_ROOT" && docker compose "${files[@]}" "$@")
 }
 

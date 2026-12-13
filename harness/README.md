@@ -17,8 +17,11 @@ O CI (`.github/workflows/ci.yml`) roda os mesmos comandos. O que passa localment
 | `demo-broker-down.sh` / `.ps1` | Para o RabbitMQ, registra 20 lançamentos com a gestão em `Degraded`, religa e espera a Outbox esvaziar e os 20 no saldo | Sim |
 | `demo-consolidation-db-down.sh` / `.ps1` | Para o PostgreSQL da consolidação, registra 20 lançamentos, mostra o Worker em `Paused` com `/health/ready` em `503`, religa e espera a retomada automática | Sim |
 | `demo-management-down.sh` / `.ps1` | Para a API de gestão, mostra consulta de saldo e Worker prontos, religa e registra um lançamento | Sim |
+| `load.sh` / `load.ps1` | Carga com k6 pela imagem `grafana/k6` na rede do Compose (`docker-compose.load.yml`): `read` (50 consultas/s de saldo por 2 min), `write [-r N] [-d N] [-o S]` (50 lançamentos/s por 2 min com N réplicas do Worker e dispatch N; `-o S` para o Worker por S s no meio) e `matrix` (réplicas {1, 2} × dispatch {1, 4, 8} e tabela comparativa). Confere que 100% do aceito chegou ao saldo e grava em `evidence/load/` o resumo JSON do k6 e um chave=valor por execução | Sim |
 | `audit-packages.sh` / `audit-packages.ps1` | `dotnet list package --vulnerable --include-transitive` na solução inteira; falha se o relatório JSON contiver vulnerabilidades. Roda no job de build do CI | Não |
 
 As demonstrações exigem o ambiente de pé (`compose-up`) e começam religando qualquer serviço que a anterior tenha deixado parado, então podem rodar em qualquer ordem. Com o dashboard de observabilidade de pé, `smoke` e `demo-*` detectam o container `cashflow-aspire-dashboard-1` e incluem a sobreposição em toda chamada ao Compose, para que um religamento não recrie os hosts sem as variáveis do OTLP. As funções comuns (sondas, POST de lançamentos, leitura do saldo e da fila, espera com prazo) ficam em `demo-lib.sh` e `demo-lib.ps1`.
 
-Scripts previstos nas próximas etapas: `dlq-replay`, `load`.
+A carga (`load`) escala o Worker com `--scale` e, por isso, usa `docker-compose.load.yml`, que tira a porta publicada do Worker e injeta `Consumer__DispatchConcurrency`; ao terminar, o script devolve o ambiente ao padrão (um Worker com a porta 5300). `LOAD_RATE` e `LOAD_DURATION` ajustam o alvo para ensaios curtos.
+
+Script previsto na etapa 8: `dlq-replay`.

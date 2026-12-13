@@ -2,7 +2,7 @@
 
 Solução em C# / .NET 10 para o desafio técnico de Desenvolvedor de Software: um lojista registra créditos e débitos e consulta o saldo consolidado por dia. Dois sistemas independentes, integrados por eventos, de modo que o registro de lançamentos continua funcionando mesmo com a consolidação, o banco dela ou o próprio broker fora do ar.
 
-> **Estado atual: etapas 0 a 6 de 8 concluídas.** Os dois sistemas estão completos e integrados. A API de gestão registra lançamentos e publica os eventos pela Outbox, sobrevivendo a broker parado, fila cheia e conexão bloqueada. O Worker de consolidação consome cada evento exatamente uma vez (inbox + UPSERT na mesma transação), pausa sozinho quando o banco cai e retoma quando ele volta, manda mensagens inválidas para a DLQ e expõe sua prontidão. A API de consolidação responde o saldo por dia e por período. Os critérios de aceite ponta a ponta (CA-03, CA-04, CA-05, CA-07 e CA-08) passam com os três hosts, broker e bancos reais. Tudo sobe com um comando, `docker compose up --build --wait`, e seis scripts do harness provam contra esse ambiente que a gestão segue aceitando lançamentos com Worker, broker ou banco da consolidação parados, e que tudo se consolida quando eles voltam (seção "Subir o ambiente completo"). Os três hosts emitem métricas, traces e logs por OpenTelemetry, um lançamento é rastreável do `POST` ao saldo em um único trace, e o Compose tem uma sobreposição que sobe o Aspire Dashboard para ver tudo isso (seção "Observabilidade"). Este README é atualizado a cada etapa e só descreve o que já existe e foi verificado. O plano completo está em [docs/SDD.md](docs/SDD.md), seção 13.
+> **Estado atual: etapas 0 a 7 de 8 concluídas.** Os dois sistemas estão completos e integrados. A API de gestão registra lançamentos e publica os eventos pela Outbox, sobrevivendo a broker parado, fila cheia e conexão bloqueada. O Worker de consolidação consome cada evento exatamente uma vez (inbox + UPSERT na mesma transação), pausa sozinho quando o banco cai e retoma quando ele volta, manda mensagens inválidas para a DLQ e expõe sua prontidão. A API de consolidação responde o saldo por dia e por período. Os critérios de aceite ponta a ponta (CA-03, CA-04, CA-05, CA-07 e CA-08) passam com os três hosts, broker e bancos reais. Tudo sobe com um comando, `docker compose up --build --wait`, e seis scripts do harness provam contra esse ambiente que a gestão segue aceitando lançamentos com Worker, broker ou banco da consolidação parados, e que tudo se consolida quando eles voltam (seção "Subir o ambiente completo"). Os três hosts emitem métricas, traces e logs por OpenTelemetry, um lançamento é rastreável do `POST` ao saldo em um único trace, e o Compose tem uma sobreposição que sobe o Aspire Dashboard para ver tudo isso (seção "Observabilidade"). A carga foi medida com k6: 50 consultas/s e 50 lançamentos/s por 2 minutos, sem erro e sem perda, com o lag lançamento → saldo medido de ponta a ponta; a primeira medição encontrou o relay saturando e o desenho mudou (seção "Carga"). Este README é atualizado a cada etapa e só descreve o que já existe e foi verificado. O plano completo está em [docs/SDD.md](docs/SDD.md), seção 13.
 
 ## Visão em um minuto
 
@@ -191,6 +191,7 @@ Scripts do harness sobre esse ambiente, em Bash e PowerShell, cada um gravando `
 | `demo-broker-down` | Broker parado: a gestão aceita 20 lançamentos com `/health` em `Degraded` e os eventos na Outbox; ao religar, a Outbox esvazia e os 20 chegam ao saldo |
 | `demo-consolidation-db-down` | Banco da consolidação parado: a gestão aceita 20 lançamentos, o Worker pausa (`/health/ready` em `503`, estado `Paused`) e a fila segura as mensagens; ao religar o banco, o Worker retoma sozinho e consolida tudo |
 | `demo-management-down` | Gestão parada: as consultas de saldo e o Worker seguem prontos; ao religar, a gestão volta a aceitar lançamentos sem intervenção |
+| `load` | Carga com k6 (CA-14): `read`, `write` e `matrix` da decisão D4; confere que 100% do aceito chegou ao saldo e mede o lag lançamento → saldo (seção "Carga") |
 | `audit-packages` | `dotnet list package --vulnerable --include-transitive` em toda a solução; falha se houver vulnerabilidade conhecida (também roda no CI) |
 
 Cada demonstração religa o que a anterior tenha deixado parado antes de começar. Para derrubar tudo e apagar os volumes: `./harness/scripts/compose-down.sh` (ou `docker compose down -v`).
@@ -214,6 +215,28 @@ Capturas do dashboard com esse ambiente: [traces](docs/images/aspire-traces.png)
 
 Cada health check tem prazo de 2 s; estourado, o check responde `Unhealthy` em vez de segurar a sonda. O inventário de ativos, fronteiras de confiança e ameaças (STRIDE) está em [docs/threat-model.md](docs/threat-model.md).
 
+### Carga
+
+O CA-14 pede 50 chamadas por segundo com perda abaixo de 5%. O harness mede as duas leituras possíveis com k6, rodando pela imagem `grafana/k6` dentro da rede do Compose, sem instalar nada:
+
+```bash
+./harness/scripts/load.sh read            # 50 consultas/s de saldo por 2 min: erro < 5%, p95 reportado
+./harness/scripts/load.sh write           # 50 lançamentos/s por 2 min: 100% aceitos e 100% consolidados, lag medido
+./harness/scripts/load.sh write -o 60     # o mesmo, com o Worker parado por 60 s no meio: a fila acumula e drena sozinha
+./harness/scripts/load.sh matrix          # réplicas do Worker {1, 2} × dispatch {1, 4, 8}
+```
+
+O cenário de escrita leva junto uma sonda que mede o lag lançamento → saldo de ponta a ponta, e o script só termina depois de conferir que tudo o que a gestão aceitou chegou ao saldo. Resultados desta máquina, com a leitura do que eles significam e do que não significam, em [docs/load-test-report.md](docs/load-test-report.md). O resumo:
+
+| Cenário | Resultado |
+|---|---|
+| Leitura, 50/s por 2 min | 6001 consultas, 0 erros, p95 de 3,7 ms |
+| Escrita, 50/s por 2 min | 6001 aceitos, 0 recusados, 100% consolidados; lag p50 de 116 ms e p95 de 617 ms |
+| Worker parado 60 s durante a escrita | fila sobe a cerca de 3 mil, drena sozinha ao religar, 100% consolidados sem intervenção |
+| Matriz D4 | indistinguível a 50/s: o consumidor não é o gargalo nessa taxa |
+
+O teste de carga mudou o sistema uma vez: na primeira medição o relay da Outbox, que publicava uma mensagem por vez à espera de cada confirm, saturava exatamente em 50/s e o lag passava de 10 s. O relay passou a publicar por um pool de canais, com marcação em lote ([ADR-0014](docs/adr/ADR-0014-pool-de-canais-no-relay.md)). Com o Worker parado, a drenagem mostrou o limite seguinte, no consumidor: todos os lançamentos do mesmo dia disputam a mesma linha de saldo, e o paralelismo não ajuda; a solução (agregar em memória antes do `UPSERT`) está documentada e fora desta entrega.
+
 ## Estrutura do repositório
 
 ```
@@ -231,13 +254,15 @@ tests/
   CashFlow.TestSupport        ambiente comum das suítes com containers
 deploy/docker/entrypoint.sh   entrada das imagens: exec dotnet, para o SIGTERM chegar ao processo
 deploy/rabbitmq/              rabbitmq.conf e definitions.json (vhost, usuário dev, policy) usados por Compose e testes
-docs/                         SDD, arquitetura, ADRs, propostas técnicas, modelo de ameaças, fluxo de trabalho com IA
+docs/                         SDD, arquitetura, ADRs, propostas técnicas, modelo de ameaças, relatório de carga, fluxo de trabalho com IA
 harness/                      scripts de verificação, smoke, demonstrações de falha e evidências das execuções
 Dockerfile                    imagem multi-stage única para os três hosts, parametrizada pelo projeto
 docker-compose.yml            dois PostgreSQL, RabbitMQ e os três hosts, com health checks para o --wait
 docker-compose.observability.yml  sobreposição: Aspire Dashboard e exportação OTLP dos hosts
+docker-compose.load.yml       sobreposição: k6 na rede do Compose, Worker escalável e dispatch por variável
+performance/k6/               cenários k6 de leitura e escrita com sonda de lag
 .env.example                  variáveis do Compose com os padrões de desenvolvimento
-.github/workflows/ci.yml      build com avisos como erro, testes unitários, auditoria de dependências, integração com Docker e Compose com smoke e demonstrações
+.github/workflows/ci.yml      build com avisos como erro, testes unitários, auditoria de dependências, integração com Docker, Compose com smoke e demonstrações; carga sob demanda
 ```
 
 ## Regras de negócio já implementadas

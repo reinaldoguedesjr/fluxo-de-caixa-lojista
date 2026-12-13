@@ -23,7 +23,7 @@ public sealed class OutboxRelayTests
     }
 
     [Fact]
-    public async Task Publica_em_ordem_e_marca_cada_mensagem_apos_o_confirm()
+    public async Task Com_um_canal_publica_em_ordem_e_marca_o_lote_em_um_comando()
     {
         var first = _store.Add();
         var second = _store.Add();
@@ -33,7 +33,49 @@ public sealed class OutboxRelayTests
         cycle.Should().Be(new OutboxRelayCycle(Claimed: 2, Published: 2, Unroutable: 0, PauseReason: null, Drain: false));
         _publisher.Published.Should().Equal(first.MessageId, second.MessageId);
         _store.Rows.Should().OnlyContain(row => row.PublishedAt != null && row.Attempts == 1 && row.LockedUntil == null);
-        _store.Calls.Should().Equal("claim(3)", "published(1)", "published(2)");
+        _store.Calls.Should().Equal("claim(3)", "published(1,2)");
+    }
+
+    [Fact]
+    public async Task Com_varios_canais_publica_em_paralelo_ate_o_limite_do_transporte()
+    {
+        _options.BatchSize = 6;
+        _publisher.MaxConcurrentPublishes = 3;
+        _publisher.Latency = TimeSpan.FromMilliseconds(80);
+        for (var i = 0; i < 6; i++)
+        {
+            _store.Add();
+        }
+
+        var cycle = await Relay.RunCycleAsync(TestContext.Current.CancellationToken);
+
+        cycle.Should().Be(new OutboxRelayCycle(Claimed: 6, Published: 6, Unroutable: 0, PauseReason: null, Drain: true));
+        _publisher.MaxObservedInFlight.Should().Be(3, "o grau de paralelismo é o número de canais do publisher");
+        _publisher.Published.Should().BeEquivalentTo(_store.Rows.Select(row => row.MessageId), "a ordem dentro do lote não é garantida");
+        _store.Rows.Should().OnlyContain(row => row.PublishedAt != null && row.LockedUntil == null);
+        _store.Calls.Should().Equal("claim(6)", "published(1,2,3,4,5,6)");
+    }
+
+    [Fact]
+    public async Task Em_paralelo_a_falha_do_broker_nao_inicia_as_mensagens_seguintes()
+    {
+        _options.BatchSize = 4;
+        _publisher.MaxConcurrentPublishes = 2;
+        _publisher.Latency = TimeSpan.FromMilliseconds(150);
+        var done = _store.Add();
+        var failed = _store.Add();
+        var untouched1 = _store.Add();
+        var untouched2 = _store.Add();
+        _publisher.FailFor(failed.MessageId, PublishFailureKind.Unavailable);
+
+        var cycle = await Relay.RunCycleAsync(TestContext.Current.CancellationToken);
+
+        cycle.Should().Be(new OutboxRelayCycle(Claimed: 4, Published: 1, Unroutable: 0, PauseReason: PublishFailureKind.Unavailable, Drain: false));
+        done.PublishedAt.Should().NotBeNull("a mensagem que já estava em voo termina e é marcada");
+        failed.LastError.Should().StartWith("Unavailable:");
+        untouched1.Attempts.Should().Be(0);
+        untouched2.Attempts.Should().Be(0);
+        _store.Calls.Should().Equal("claim(4)", "published(1)", "failed(2)", "released(3,4)");
     }
 
     [Fact]

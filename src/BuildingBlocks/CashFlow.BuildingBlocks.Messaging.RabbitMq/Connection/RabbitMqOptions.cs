@@ -26,6 +26,13 @@ public sealed class RabbitMqOptions
     /// <summary>Tempo máximo esperando o confirm do broker. Conexão bloqueada por alarme não gera erro, só silêncio (§3.2).</summary>
     public TimeSpan PublishTimeout { get; set; } = TimeSpan.FromSeconds(10);
 
+    /// <summary>
+    /// Canais que o publisher mantém abertos, um por publicação em voo (ADR-0014). O guia do cliente .NET proíbe publicar
+    /// em um mesmo canal a partir de mais de uma thread; a concorrência vem de canais distintos, nunca de um canal partilhado.
+    /// Publicar e esperar o confirm uma mensagem por vez limita o relay a 1/latência do confirm (40 a 60 msg/s medidos).
+    /// </summary>
+    public int PublisherChannels { get; set; } = 8;
+
     /// <summary>Heartbeat curto detecta conexões mortas atrás de NAT mais rápido que o padrão de 60 s.</summary>
     public TimeSpan Heartbeat { get; set; } = TimeSpan.FromSeconds(30);
 
@@ -42,6 +49,7 @@ public sealed class RabbitMqOptions
         && !string.IsNullOrWhiteSpace(UserName)
         && !string.IsNullOrWhiteSpace(VirtualHost)
         && PublishTimeout > TimeSpan.Zero
+        && PublisherChannels is > 0 and <= 64
         && Heartbeat > TimeSpan.Zero
         && ConnectionTimeout > TimeSpan.Zero
         && ReconnectInitialDelay > TimeSpan.Zero

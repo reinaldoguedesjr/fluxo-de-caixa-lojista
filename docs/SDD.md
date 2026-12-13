@@ -107,6 +107,7 @@ flowchart LR
 | [0010](adr/ADR-0010-consolidacao-por-dia-acumulado-na-consulta.md) | Consolidação por dia; acumulado calculado na consulta | Aceito |
 | 0011 | Uso de IA com verificação: o que foi delegado, o que foi decidido por humano | A escrever (etapa 8) |
 | [0013](adr/ADR-0013-trace-context-na-outbox.md) | Contexto de rastreamento guardado na Outbox e propagado no cabeçalho AMQP: um trace do POST ao UPSERT | Aceito |
+| [0014](adr/ADR-0014-pool-de-canais-no-relay.md) | Relay publica em paralelo por um pool de canais e marca o lote em um comando: o confirm serial limitava a 40 a 60 msg/s | Aceito |
 | [0012](adr/ADR-0012-building-blocks-de-hospedagem-e-persistencia.md) | BuildingBlocks de hospedagem e persistência compartilhados pelos hosts e infraestruturas dos dois contextos | Aceito |
 
 ### 3.4 Stack
@@ -240,7 +241,7 @@ Pontos de falha e comportamento, do mais provável ao menos:
 
 Resumo executivo; o detalhe completo, com decisões D1 a D7 e cenários T1 a T21, está na [proposta de mensageria v1.1](proposals/01-mensageria-rabbitmq.md).
 
-- **Outbox:** `outbox_messages` gravada na transação do lançamento. Relay em `BackgroundService` dentro da Management.Api; claim por `UPDATE ... FROM (SELECT ... FOR UPDATE SKIP LOCKED) RETURNING` com lease (`locked_until`) para permitir N réplicas e recuperar linhas de um relay morto; modo drenagem quando o lote vem cheio; sinal em processo após o commit para latência baixa; polling 500 ms como fallback. Publicação com confirms rastreados, `mandatory`, timeout de 10 s; pausa adaptativa do publisher em nack de fila cheia, conexão bloqueada ou broker fora.
+- **Outbox:** `outbox_messages` gravada na transação do lançamento. Relay em `BackgroundService` dentro da Management.Api; claim por `UPDATE ... FROM (SELECT ... FOR UPDATE SKIP LOCKED) RETURNING` com lease (`locked_until`) para permitir N réplicas e recuperar linhas de um relay morto; modo drenagem quando o lote vem cheio; sinal em processo após o commit para latência baixa; polling 500 ms como fallback. Publicação com confirms rastreados, `mandatory`, timeout de 10 s, por um pool de 8 canais com até 8 mensagens do lote em voo e marcação das confirmadas em um só `UPDATE` (ADR-0014, achado do teste de carga: um confirm por vez limitava o relay a 40 a 60 msg/s); pausa adaptativa do publisher em nack de fila cheia, conexão bloqueada ou broker fora.
 - **Idempotência:** `processed_messages` com unicidade por `message_id` **e** por `entry_id`, `INSERT ... ON CONFLICT DO NOTHING`; zero linhas inseridas significa duplicado e a transação é desfeita sem tocar o saldo. UPSERT atômico em `daily_balances` na mesma transação. Nenhum lock otimista; a PK da inbox e o lock de linha do UPSERT serializam tudo.
 - **Retry:** poison vai para a DLQ com `BasicReject` sem requeue. Transiente: retry em processo com backoff (200 ms, 1 s, 3 s). Indisponibilidade de infraestrutura: nack com requeue e pausa do consumidor com probe e backoff até 30 s, meia-abertura. Crash loop: `delivery-limit` 10 via policy, depois DLQ com at-least-once. Ack e nack passam por `ChannelGate` e sempre `multiple: false`.
 - **Recuperação:** `AutomaticRecoveryEnabled = false` nos dois lados e um único caminho de reconexão por host, com backoff e jitter. Conexão lazy: o host sobe sem broker. Canal fechado por erro de protocolo é recriado com backoff e logado com `ReplyCode`. Desligamento gracioso: cancel, drenagem de handlers até 10 s, fechamento.
@@ -403,7 +404,7 @@ Routing key e `Type` AMQP: `entry.recorded.v1`. Desserialização estrita no con
 |---|---|
 | Policy do RabbitMQ não aplicada deixa a fila sem DLX | Smoke test e T21 verificam policy efetiva; health `topology` opcional; Compose é a única forma documentada de subir |
 | `definitions.json` em nó limpo não cria usuário padrão | O arquivo traz vhost, usuário e permissões |
-| Contenção na linha do dia corrente sob carga | Lock de linha de poucos ms; medido no benchmark; agregação em lote em memória como evolução documentada |
+| Contenção na linha do dia corrente sob carga | Medido na etapa 7 (`docs/load-test-report.md`): com todos os lançamentos no mesmo dia, o consumo satura entre 100 e 160 msg/s nesta máquina em qualquer combinação de réplicas e dispatch, porque o lock da linha serializa os handlers; três vezes a taxa exigida, e a agregação em lote em memória antes do `UPSERT` fica como evolução documentada |
 | Crescimento de `processed_messages` e `outbox_messages` | Sem limpeza no escopo (D7); retenção de 30 dias com particionamento mensal documentada |
 | Ordem de eventos não garantida com concorrência | Irrelevante: consolidação é soma comutativa; documentado |
 | Mudança de semântica do `x-delivery-count` no RabbitMQ 4.3+ | Retry de aplicação não depende dele; delivery-limit só para crash loop |
@@ -444,7 +445,8 @@ Ordem de valor para o avaliador, se o tempo apertar: 0, 1, 2, 4, 3, 5, 8, 7, 6. 
 | 4b | Concluída em 2026-12-13 | Build 0 avisos; 247 unitários; 71 de integração; 5 ponta a ponta. Consumidor com `FailureClassifier`, `ConsumerCircuit` e desligamento gracioso; Worker com `/health/ready` pelo estado do consumidor; T1 a T7, T10, T12, T16, T17, T20 contra broker e banco reais (PostgreSQL parado e religado em container próprio); CA-03, CA-04, CA-05, CA-07 e CA-08 com os três hosts em processo; ADR-0006 e ADR-0009 |
 | 5 | Concluída em 2026-12-13 | `Dockerfile` multi-stage único (alpine, usuário não root, `HEALTHCHECK` pela própria aplicação); Compose com dois PostgreSQL, RabbitMQ com definições e os três hosts, `--wait` retornando com os seis saudáveis; `compose-up`, `smoke` e quatro demonstrações de falha (Worker, broker, banco da consolidação e gestão parados e religados) com evidência em `harness/evidence/` (CA-15 pelo `compose-up` e `smoke`; CA-07 e CA-08 também contra containers reais); job de Compose no CI; ADR-0007 |
 | 6 | Concluída em 2026-12-13 | Build 0 avisos; 267 unitários; 73 de integração; 5 ponta a ponta; auditoria de dependências sem vulnerabilidade. Prazo de 2 s por health check; OpenTelemetry nos três hosts (métricas, traces e logs por OTLP opcional; spans de SQL sem pai descartados); `traceparent` na Outbox e no cabeçalho AMQP com spans de publicação e consumo (ADR-0013); gauges da Outbox e do consumidor; sobreposição do Compose com Aspire Dashboard; `docs/threat-model.md`; auditoria de dependências no CI; testes unitários e de integração novos (`TracePropagationTests` com hosts, broker e bancos reais) |
-| 7 a 8 | Pendentes | |
+| 7 | Concluída em 2026-12-13 | Build 0 avisos; 269 unitários; 73 de integração; 5 ponta a ponta. Cenários k6 de leitura e escrita com sonda de lag, `docker-compose.load.yml`, `harness/scripts/load` (read, write com Worker parado no meio, matriz D4), `docs/load-test-report.md` com números reais; achado: relay saturava em 50/s por confirm serial, corrigido com pool de canais e marcação em lote (ADR-0014) |
+| 8 | Pendente | |
 
 ---
 

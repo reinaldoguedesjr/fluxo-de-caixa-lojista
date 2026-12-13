@@ -1,0 +1,30 @@
+# Sobreposição de carga (etapa 7): k6 dentro da rede do Compose, falando com os hosts pelos nomes de serviço,
+# e o Worker preparado para a matriz D4: sem porta publicada (para `--scale consolidation-worker=N`) e com o
+# dispatch vindo de CASHFLOW_DISPATCH. Usada pelos scripts harness/scripts/load.*:
+#
+#   docker compose -f docker-compose.yml -f docker-compose.load.yml up -d --wait --scale consolidation-worker=2
+#   docker compose -f docker-compose.yml -f docker-compose.load.yml run --rm k6 run /scripts/write-entries.js
+
+services:
+  consolidation-worker:
+    ports: !reset []
+    environment:
+      Consumer__DispatchConcurrency: ${CASHFLOW_DISPATCH:-4}
+
+  k6:
+    image: grafana/k6:2.4.0
+    profiles: [load]
+    volumes:
+      - ./performance/k6:/scripts:ro
+      - ./harness/evidence/load:/results
+    environment:
+      MANAGEMENT_URL: http://management-api:8080
+      CONSOLIDATION_URL: http://consolidation-api:8080
+      RESULTS_DIR: /results
+      LOAD_RATE: ${LOAD_RATE:-50}
+      LOAD_DURATION: ${LOAD_DURATION:-2m}
+    depends_on:
+      management-api:
+        condition: service_healthy
+      consolidation-api:
+        condition: service_healthy

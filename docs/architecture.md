@@ -93,7 +93,7 @@ sequenceDiagram
 | Garantia | Mecanismo | Onde |
 |---|---|---|
 | Lançamento e evento nascem juntos ou não nascem | Outbox na mesma transação | `Management.Infrastructure` |
-| Evento publicado só é marcado após o broker aceitar | Publisher confirms + `mandatory` | Relay |
+| Evento publicado só é marcado após o broker aceitar | Publisher confirms + `mandatory`; até 8 em voo por um pool de canais, nunca um canal partilhado | Relay, ADR-0014 |
 | Gestão não depende da consolidação nem do broker | Nenhuma chamada síncrona; relay reconecta sozinho | ADR-0002, ADR-0004 |
 | Mensagem duplicada não conta duas vezes | Inbox `processed_messages` + UPSERT na mesma transação | `Consolidation.Infrastructure` |
 | Mensagem inválida não bloqueia a fila | Reject sem requeue → DLQ | Consumer |

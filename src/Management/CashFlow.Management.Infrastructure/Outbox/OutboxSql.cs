@@ -45,7 +45,7 @@ internal static class OutboxSql
            SET published_at = now(),
                locked_until = NULL,
                last_error   = NULL
-         WHERE id = @Id;
+         WHERE id = ANY(@Ids);
         """;
 
     /// <summary>O lease vira o agendamento da próxima tentativa: a linha só volta a ser elegível depois dele.</summary>

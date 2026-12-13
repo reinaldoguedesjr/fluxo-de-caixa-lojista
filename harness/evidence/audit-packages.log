@@ -1,18 +1,10 @@
 # audit-packages
-# data (UTC): 2026-12-13T16:03:25Z
-# commit: 3ed24e3
+# data (UTC): 2026-12-13T23:32:25Z
+# commit: c7fadb5
 # comando: audit
 
   Determinando os projetos a serem restaurados...
-  D:\TesteCarrefour\fluxo-de-caixa-lojista\src\Management\CashFlow.Management.Infrastructure\CashFlow.Management.Infrastructure.csproj restaurado (em 410 ms).
-  d:\TesteCarrefour\fluxo-de-caixa-lojista\src\Consolidation\CashFlow.Consolidation.Worker\CashFlow.Consolidation.Worker.csproj restaurado (em 486 ms).
-  D:\TesteCarrefour\fluxo-de-caixa-lojista\tests\CashFlow.TestSupport\CashFlow.TestSupport.csproj restaurado (em 377 ms).
-  D:\TesteCarrefour\fluxo-de-caixa-lojista\tests\CashFlow.IntegrationTests\CashFlow.IntegrationTests.csproj restaurado (em 426 ms).
-  D:\TesteCarrefour\fluxo-de-caixa-lojista\tests\CashFlow.EndToEndTests\CashFlow.EndToEndTests.csproj restaurado (em 424 ms).
-  D:\TesteCarrefour\fluxo-de-caixa-lojista\src\Management\CashFlow.Management.Application\CashFlow.Management.Application.csproj restaurado (em 5 ms).
-  d:\TesteCarrefour\fluxo-de-caixa-lojista\tests\CashFlow.UnitTests\CashFlow.UnitTests.csproj restaurado (em 412 ms).
-  D:\TesteCarrefour\fluxo-de-caixa-lojista\src\Management\CashFlow.Management.Api\CashFlow.Management.Api.csproj restaurado (em 12 ms).
-  8 de 16 projetos estão atualizados para restauração.
+  Todos os projetos estão atualizados para restauração.
 
 As fontes a seguir foram usadas:
    https://api.nuget.org/v3/index.json

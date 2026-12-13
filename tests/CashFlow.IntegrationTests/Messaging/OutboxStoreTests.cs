@@ -69,7 +69,7 @@ public sealed class OutboxStoreTests(PostgresContainerFixture postgres) : IAsync
         var message = (await _store.ClaimAsync(1, TimeSpan.FromSeconds(30), cancellationToken)).Single();
         await _store.RecordFailureAsync(message.Id, "erro anterior", TimeSpan.Zero, cancellationToken);
 
-        await _store.MarkPublishedAsync(message.Id, cancellationToken);
+        await _store.MarkPublishedAsync([message.Id], cancellationToken);
 
         var row = await ReadRowAsync(message.Id, cancellationToken);
         row.PublishedAt.Should().NotBeNull();

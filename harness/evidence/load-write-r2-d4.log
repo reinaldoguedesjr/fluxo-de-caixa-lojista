@@ -1,0 +1,62 @@
+# load-write-r2-d4
+# data (UTC): 2026-12-13T23:15:58Z
+# commit: c7fadb5
+# comando: run_write 2 4 0
+
+
+== Hardware e alvo
+docker: 6 CPUs, Docker Desktop (containerized), 11 GiB
+host: MINGW64_NT-10.0-19045 x86_64
+cpu: Intel(R) Core(TM) i5-8500T CPU @ 2.10GHz
+alvo: 50 req/s por 2m
+
+== Ambiente: 2 réplica(s) do Worker, dispatch 4
+ok: gestão pronta em 0s
+ok: API de consolidação pronta em 0s
+ok: 2 Worker(s) saudável(is) em 1s
+NAME                              IMAGE                           COMMAND                SERVICE                CREATED          STATUS                   PORTS
+cashflow-consolidation-worker-2   cashflow/consolidation-worker   "/app/entrypoint.sh"   consolidation-worker   11 seconds ago   Up 9 seconds (healthy)   8080/tcp
+cashflow-consolidation-worker-3   cashflow/consolidation-worker   "/app/entrypoint.sh"   consolidation-worker   11 seconds ago   Up 8 seconds (healthy)   8080/tcp
+dispatch configurado: 4
+data dos lançamentos: 2026-12-12 (já consolidados antes da carga: 43940)
+
+== k6: escrita
+
+== Escrita: POST /api/entries
+alvo: 50 lançamentos/s por 2m em 2026-12-12; sondas de lag em 2026-12-11
+aceitos (201): 6001 (49.6/s efetivos); recusados: 0; iterações descartadas por falta de VU: 0
+latência do POST: p50 8.5 ms, p95 110.8 ms, p99 262.1 ms, máx 576.0 ms (n=6001)
+lag lançamento → saldo: p50 118.0 ms, p95 806.5 ms, p99 1583.6 ms, máx 2350.0 ms (n=99)
+sondas de lag sem resposta em 120 s: 0
+limiar entries_rejected count<1: ok
+
+== Consolidação de tudo o que foi aceito
+aceitos pelo k6: 6001; esperado no saldo: 49941
+ok: 100% consolidados (49941 no saldo de 2026-12-12) em 0s
+drenagem após o fim do k6: 1s
+DLQ: 0 mensagem(ns)
+
+== Amostras a cada 5 s (fila de trabalho, Outbox pendente, DLQ)
+t=+0s fila=0 outbox_pendentes=0 dlq=0
+t=+6s fila=0 outbox_pendentes=4 dlq=0
+t=+11s fila=0 outbox_pendentes=4 dlq=0
+t=+17s fila=0 outbox_pendentes=24 dlq=0
+t=+23s fila=0 outbox_pendentes=2 dlq=0
+t=+28s fila=0 outbox_pendentes=3 dlq=0
+t=+34s fila=7 outbox_pendentes=1 dlq=0
+t=+40s fila=0 outbox_pendentes=2 dlq=0
+t=+45s fila=0 outbox_pendentes=1 dlq=0
+t=+51s fila=0 outbox_pendentes=4 dlq=0
+t=+57s fila=0 outbox_pendentes=3 dlq=0
+t=+62s fila=0 outbox_pendentes=1 dlq=0
+t=+68s fila=0 outbox_pendentes=3 dlq=0
+t=+74s fila=0 outbox_pendentes=1 dlq=0
+t=+79s fila=0 outbox_pendentes=1 dlq=0
+t=+85s fila=0 outbox_pendentes=1 dlq=0
+t=+90s fila=0 outbox_pendentes=3 dlq=0
+t=+96s fila=0 outbox_pendentes=4 dlq=0
+t=+102s fila=0 outbox_pendentes=36 dlq=0
+t=+107s fila=0 outbox_pendentes=9 dlq=0
+t=+113s fila=0 outbox_pendentes=3 dlq=0
+t=+119s fila=73 outbox_pendentes=2 dlq=0
+# código de saída: 0

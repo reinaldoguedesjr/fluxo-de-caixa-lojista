@@ -23,10 +23,16 @@ public sealed class OutboxStore(NpgsqlDataSource dataSource) : IOutboxStore
         return rows.Select(row => row.ToMessage()).ToList();
     }
 
-    public async Task MarkPublishedAsync(long id, CancellationToken cancellationToken)
+    public async Task MarkPublishedAsync(IReadOnlyCollection<long> ids, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(ids);
+        if (ids.Count == 0)
+        {
+            return;
+        }
+
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
-        await connection.ExecuteAsync(new CommandDefinition(OutboxSql.MarkPublished, new { Id = id }, cancellationToken: cancellationToken));
+        await connection.ExecuteAsync(new CommandDefinition(OutboxSql.MarkPublished, new { Ids = ids.ToArray() }, cancellationToken: cancellationToken));
     }
 
     public async Task RecordFailureAsync(long id, string errorDescription, TimeSpan retryAfter, CancellationToken cancellationToken)

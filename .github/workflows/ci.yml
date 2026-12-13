@@ -7,6 +7,14 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  # A carga (etapa 7) só roda sob demanda: leva mais de 20 minutos e os números de um runner compartilhado de
+  # 2 vCPUs não valem como medida; o relatório em docs/load-test-report.md vem de execuções locais.
+  workflow_dispatch:
+    inputs:
+      carga:
+        description: "Rodar a carga com k6 (read, write e matriz D4)"
+        type: boolean
+        default: false
 
 jobs:
   build-e-testes-unitarios:
@@ -89,3 +97,36 @@ jobs:
       - name: Derrubar o ambiente
         if: always()
         run: docker compose down -v --remove-orphans
+
+  carga-k6:
+    name: Carga com k6 (sob demanda)
+    if: github.event_name == 'workflow_dispatch' && inputs.carga
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Subir o ambiente completo
+        run: ./harness/scripts/compose-up.sh
+
+      - name: Leitura, 50 consultas/s por 2 min
+        run: ./harness/scripts/load.sh read
+
+      - name: Escrita, 50 lançamentos/s por 2 min, Worker parado 60 s no meio
+        run: ./harness/scripts/load.sh write -o 60
+
+      - name: Matriz D4, réplicas {1, 2} × dispatch {1, 4, 8}
+        run: ./harness/scripts/load.sh matrix
+
+      - name: Evidências da carga
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: carga-k6
+          path: |
+            harness/evidence/load-*.log
+            harness/evidence/load/
+
+      - name: Derrubar o ambiente
+        if: always()
+        run: docker compose -f docker-compose.yml -f docker-compose.load.yml down -v --remove-orphans

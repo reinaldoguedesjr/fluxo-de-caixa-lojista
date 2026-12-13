@@ -42,13 +42,17 @@ internal sealed class FakeOutboxStore : IOutboxStore
         return Task.FromResult(messages);
     }
 
-    public Task MarkPublishedAsync(long id, CancellationToken cancellationToken)
+    public Task MarkPublishedAsync(IReadOnlyCollection<long> ids, CancellationToken cancellationToken)
     {
-        Calls.Add($"published({id})");
-        var row = Find(id);
-        row.PublishedAt = Now;
-        row.LockedUntil = null;
-        row.LastError = null;
+        Calls.Add($"published({string.Join(',', ids)})");
+        foreach (var id in ids)
+        {
+            var row = Find(id);
+            row.PublishedAt = Now;
+            row.LockedUntil = null;
+            row.LastError = null;
+        }
+
         return Task.CompletedTask;
     }
 
