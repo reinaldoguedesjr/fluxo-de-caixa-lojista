@@ -1,0 +1,28 @@
+# build
+# data (UTC): 2026-12-13T02:59:06Z
+# commit: b5e8be0
+# comando: dotnet build CashFlow.slnx -c Release --nologo
+
+  Determinando os projetos a serem restaurados...
+  Todos os projetos estão atualizados para restauração.
+  CashFlow.Consolidation.Domain -> D:\TesteCarrefour\fluxo-de-caixa-lojista\src\Consolidation\CashFlow.Consolidation.Domain\bin\Release\net10.0\CashFlow.Consolidation.Domain.dll
+  CashFlow.BuildingBlocks.Messaging.RabbitMq -> D:\TesteCarrefour\fluxo-de-caixa-lojista\src\BuildingBlocks\CashFlow.BuildingBlocks.Messaging.RabbitMq\bin\Release\net10.0\CashFlow.BuildingBlocks.Messaging.RabbitMq.dll
+  CashFlow.Management.Domain -> D:\TesteCarrefour\fluxo-de-caixa-lojista\src\Management\CashFlow.Management.Domain\bin\Release\net10.0\CashFlow.Management.Domain.dll
+  CashFlow.Management.Application -> D:\TesteCarrefour\fluxo-de-caixa-lojista\src\Management\CashFlow.Management.Application\bin\Release\net10.0\CashFlow.Management.Application.dll
+  CashFlow.Consolidation.Application -> D:\TesteCarrefour\fluxo-de-caixa-lojista\src\Consolidation\CashFlow.Consolidation.Application\bin\Release\net10.0\CashFlow.Consolidation.Application.dll
+  CashFlow.Consolidation.Infrastructure -> D:\TesteCarrefour\fluxo-de-caixa-lojista\src\Consolidation\CashFlow.Consolidation.Infrastructure\bin\Release\net10.0\CashFlow.Consolidation.Infrastructure.dll
+  CashFlow.Consolidation.Worker -> D:\TesteCarrefour\fluxo-de-caixa-lojista\src\Consolidation\CashFlow.Consolidation.Worker\bin\Release\net10.0\CashFlow.Consolidation.Worker.dll
+  CashFlow.Management.Infrastructure -> D:\TesteCarrefour\fluxo-de-caixa-lojista\src\Management\CashFlow.Management.Infrastructure\bin\Release\net10.0\CashFlow.Management.Infrastructure.dll
+  CashFlow.Consolidation.Api -> D:\TesteCarrefour\fluxo-de-caixa-lojista\src\Consolidation\CashFlow.Consolidation.Api\bin\Release\net10.0\CashFlow.Consolidation.Api.dll
+  CashFlow.Management.Api -> D:\TesteCarrefour\fluxo-de-caixa-lojista\src\Management\CashFlow.Management.Api\bin\Release\net10.0\CashFlow.Management.Api.dll
+  CashFlow.TestSupport -> D:\TesteCarrefour\fluxo-de-caixa-lojista\tests\CashFlow.TestSupport\bin\Release\net10.0\CashFlow.TestSupport.dll
+  CashFlow.UnitTests -> D:\TesteCarrefour\fluxo-de-caixa-lojista\tests\CashFlow.UnitTests\bin\Release\net10.0\CashFlow.UnitTests.dll
+  CashFlow.EndToEndTests -> D:\TesteCarrefour\fluxo-de-caixa-lojista\tests\CashFlow.EndToEndTests\bin\Release\net10.0\CashFlow.EndToEndTests.dll
+  CashFlow.IntegrationTests -> D:\TesteCarrefour\fluxo-de-caixa-lojista\tests\CashFlow.IntegrationTests\bin\Release\net10.0\CashFlow.IntegrationTests.dll
+
+Compilação com êxito.
+    0 Aviso(s)
+    0 Erro(s)
+
+Tempo Decorrido 00:00:05.67
+# código de saída: 0

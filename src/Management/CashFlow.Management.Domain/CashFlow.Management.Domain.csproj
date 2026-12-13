@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Núcleo de negócio: entidades, objetos de valor e invariantes. Sem dependências além do BCL. -->
+
+</Project>

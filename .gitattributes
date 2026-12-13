@@ -1,0 +1,6 @@
+# Normaliza quebras de linha no repositório; scripts shell precisam de LF para rodar em containers Linux.
+* text=auto eol=lf
+*.sh text eol=lf
+*.ps1 text eol=crlf
+*.png binary
+*.jpg binary

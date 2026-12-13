@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Implementações das portas: persistência (Dapper/Npgsql/DbUp), mensageria e health checks. -->
+  <ItemGroup>
+    <ProjectReference Include="..\CashFlow.Management.Application\CashFlow.Management.Application.csproj" />
+    <ProjectReference Include="..\..\BuildingBlocks\CashFlow.BuildingBlocks.Messaging.RabbitMq\CashFlow.BuildingBlocks.Messaging.RabbitMq.csproj" />
+  </ItemGroup>
+
+</Project>

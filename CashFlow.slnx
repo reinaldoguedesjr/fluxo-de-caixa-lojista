@@ -1,0 +1,25 @@
+<Solution>
+  <Folder Name="/src/" />
+  <Folder Name="/src/BuildingBlocks/">
+    <Project Path="src/BuildingBlocks/CashFlow.BuildingBlocks.Messaging.RabbitMq/CashFlow.BuildingBlocks.Messaging.RabbitMq.csproj" />
+  </Folder>
+  <Folder Name="/src/Management/">
+    <Project Path="src/Management/CashFlow.Management.Domain/CashFlow.Management.Domain.csproj" />
+    <Project Path="src/Management/CashFlow.Management.Application/CashFlow.Management.Application.csproj" />
+    <Project Path="src/Management/CashFlow.Management.Infrastructure/CashFlow.Management.Infrastructure.csproj" />
+    <Project Path="src/Management/CashFlow.Management.Api/CashFlow.Management.Api.csproj" />
+  </Folder>
+  <Folder Name="/src/Consolidation/">
+    <Project Path="src/Consolidation/CashFlow.Consolidation.Domain/CashFlow.Consolidation.Domain.csproj" />
+    <Project Path="src/Consolidation/CashFlow.Consolidation.Application/CashFlow.Consolidation.Application.csproj" />
+    <Project Path="src/Consolidation/CashFlow.Consolidation.Infrastructure/CashFlow.Consolidation.Infrastructure.csproj" />
+    <Project Path="src/Consolidation/CashFlow.Consolidation.Api/CashFlow.Consolidation.Api.csproj" />
+    <Project Path="src/Consolidation/CashFlow.Consolidation.Worker/CashFlow.Consolidation.Worker.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/CashFlow.UnitTests/CashFlow.UnitTests.csproj" />
+    <Project Path="tests/CashFlow.IntegrationTests/CashFlow.IntegrationTests.csproj" />
+    <Project Path="tests/CashFlow.EndToEndTests/CashFlow.EndToEndTests.csproj" />
+    <Project Path="tests/CashFlow.TestSupport/CashFlow.TestSupport.csproj" />
+  </Folder>
+</Solution>

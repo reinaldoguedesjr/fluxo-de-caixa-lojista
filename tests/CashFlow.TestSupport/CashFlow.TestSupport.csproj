@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Ambiente comum das suítes com containers: PostgreSQL e RabbitMQ reais, hosts em processo e utilitários de espera. -->
+  <ItemGroup>
+    <PackageReference Include="xunit.v3.extensibility.core" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Testcontainers.PostgreSql" />
+    <PackageReference Include="Testcontainers.RabbitMq" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Management\CashFlow.Management.Api\CashFlow.Management.Api.csproj" />
+    <ProjectReference Include="..\..\src\Consolidation\CashFlow.Consolidation.Api\CashFlow.Consolidation.Api.csproj" />
+    <ProjectReference Include="..\..\src\Consolidation\CashFlow.Consolidation.Worker\CashFlow.Consolidation.Worker.csproj" />
+  </ItemGroup>
+
+</Project>

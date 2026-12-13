@@ -1,0 +1,4 @@
+# Ajustes de análise só para os projetos de teste. Herda tudo o mais do .editorconfig da raiz.
+[*.cs]
+# Nomes de teste descrevem o comportamento em frases separadas por sublinhado; a regra de nomenclatura de API pública não se aplica.
+dotnet_diagnostic.CA1707.severity = none

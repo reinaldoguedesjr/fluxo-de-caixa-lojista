@@ -1,0 +1,33 @@
+<Project>
+
+  <!--
+    Propriedades comuns a todos os projetos da solução. Cada csproj declara apenas o que é específico dele:
+    SDK, referências de projeto e pacotes. As versões dos pacotes ficam em Directory.Packages.props.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+
+    <!-- Qualidade: nenhum aviso tolerado, analisadores no nível recomendado mais recente, estilo verificado no build. -->
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+
+    <!-- Necessário para que IDE0005 (using não utilizado) seja verificado no build; documentação XML ausente não é erro. -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <!-- CS1591: membro público sem comentário XML; CS1573: nem todos os parâmetros documentados. -->
+    <NoWarn>$(NoWarn);CS1591;CS1573</NoWarn>
+
+    <Deterministic>true</Deterministic>
+    <Authors>Reinaldo Guedes Junior</Authors>
+    <Product>Fluxo de Caixa do Lojista</Product>
+    <Copyright>Reinaldo Guedes Junior</Copyright>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(GITHUB_ACTIONS)' == 'true'">
+    <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
+  </PropertyGroup>
+
+</Project>

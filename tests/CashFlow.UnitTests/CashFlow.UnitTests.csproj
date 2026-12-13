@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Testes unitários, de arquitetura e de contrato. Referencia todos os projetos de produção para que as
+       regras de dependência entre camadas sejam verificadas sobre os assemblies reais. -->
+  <ItemGroup>
+    <PackageReference Include="NetArchTest.Rules" />
+    <PackageReference Include="NSubstitute" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\BuildingBlocks\CashFlow.BuildingBlocks.Messaging.RabbitMq\CashFlow.BuildingBlocks.Messaging.RabbitMq.csproj" />
+    <ProjectReference Include="..\..\src\Management\CashFlow.Management.Domain\CashFlow.Management.Domain.csproj" />
+    <ProjectReference Include="..\..\src\Management\CashFlow.Management.Application\CashFlow.Management.Application.csproj" />
+    <ProjectReference Include="..\..\src\Management\CashFlow.Management.Infrastructure\CashFlow.Management.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Management\CashFlow.Management.Api\CashFlow.Management.Api.csproj" />
+    <ProjectReference Include="..\..\src\Consolidation\CashFlow.Consolidation.Domain\CashFlow.Consolidation.Domain.csproj" />
+    <ProjectReference Include="..\..\src\Consolidation\CashFlow.Consolidation.Application\CashFlow.Consolidation.Application.csproj" />
+    <ProjectReference Include="..\..\src\Consolidation\CashFlow.Consolidation.Infrastructure\CashFlow.Consolidation.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\Consolidation\CashFlow.Consolidation.Api\CashFlow.Consolidation.Api.csproj" />
+    <ProjectReference Include="..\..\src\Consolidation\CashFlow.Consolidation.Worker\CashFlow.Consolidation.Worker.csproj" />
+  </ItemGroup>
+
+</Project>

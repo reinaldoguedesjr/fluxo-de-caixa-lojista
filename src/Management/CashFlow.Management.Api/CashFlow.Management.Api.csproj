@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!-- Host HTTP: endpoints, composição de dependências, health checks. Não é uma camada da Clean Architecture. -->
+  <ItemGroup>
+    <ProjectReference Include="..\CashFlow.Management.Application\CashFlow.Management.Application.csproj" />
+    <ProjectReference Include="..\CashFlow.Management.Infrastructure\CashFlow.Management.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

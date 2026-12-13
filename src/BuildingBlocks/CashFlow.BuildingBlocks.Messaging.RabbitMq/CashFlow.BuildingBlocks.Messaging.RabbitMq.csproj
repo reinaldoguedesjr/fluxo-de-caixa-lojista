@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Infraestrutura de mensageria compartilhada pelos dois contextos: conexão, topologia, serialização e métricas.
+       Não conhece eventos de negócio; estes vivem na camada Application de cada contexto. -->
+  <ItemGroup>
+    <PackageReference Include="RabbitMQ.Client" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+    <PackageReference Include="Microsoft.Extensions.Options" />
+  </ItemGroup>
+
+</Project>

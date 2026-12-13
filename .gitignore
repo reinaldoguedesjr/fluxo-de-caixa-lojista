@@ -1,0 +1,26 @@
+# Saída de build .NET
+[Bb]in/
+[Oo]bj/
+artifacts/
+TestResults/
+*.binlog
+
+# IDEs
+.vs/
+.idea/
+.vscode/
+*.user
+*.suo
+*.DotSettings.user
+
+# Segredos e dados locais de execução
+.env
+*.pfx
+
+# Resultados brutos de carga: os resumos que valem a pena ficam em docs/ e harness/evidence/
+performance/results/*
+!performance/results/.gitkeep
+
+# Sistema operacional
+.DS_Store
+Thumbs.db

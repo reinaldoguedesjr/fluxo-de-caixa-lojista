@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Casos de uso, contratos e portas. Depende apenas do domínio e de abstrações. -->
+  <ItemGroup>
+    <ProjectReference Include="..\CashFlow.Management.Domain\CashFlow.Management.Domain.csproj" />
+  </ItemGroup>
+
+</Project>
