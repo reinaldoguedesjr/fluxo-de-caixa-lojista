@@ -110,12 +110,28 @@ public sealed class RabbitMqTestServer : IAsyncDisposable
         await ExecAsync(cancellationToken, "rabbitmqctl", "await_startup");
     }
 
-    /// <summary>Alarme de memória: o broker bloqueia conexões que publicam, sem erro, até o alarme ser limpo.</summary>
-    public Task TriggerMemoryAlarmAsync(CancellationToken cancellationToken = default) =>
-        ExecAsync(cancellationToken, "rabbitmqctl", "set_vm_memory_high_watermark", "0.000001");
+    /// <summary>
+    /// Alarme de memória: o broker bloqueia conexões que publicam, sem erro, até o alarme ser limpo. O monitor de memória
+    /// do broker só aplica a marca na próxima verificação; o método espera o alarme constar em <c>rabbit_alarm:get_alarms()</c>,
+    /// senão um relay rápido (pool de canais, ADR-0014) publica o lote inteiro antes do bloqueio e o teste mede outra coisa.
+    /// </summary>
+    public async Task TriggerMemoryAlarmAsync(CancellationToken cancellationToken = default)
+    {
+        await ExecAsync(cancellationToken, "rabbitmqctl", "set_vm_memory_high_watermark", "0.000001");
+        await Eventually.TrueAsync(IsMemoryAlarmActiveAsync, TimeSpan.FromSeconds(30), "alarme de memória ativo no broker", cancellationToken);
+    }
 
-    public Task ClearMemoryAlarmAsync(CancellationToken cancellationToken = default) =>
-        ExecAsync(cancellationToken, "rabbitmqctl", "set_vm_memory_high_watermark", "0.6");
+    public async Task ClearMemoryAlarmAsync(CancellationToken cancellationToken = default)
+    {
+        await ExecAsync(cancellationToken, "rabbitmqctl", "set_vm_memory_high_watermark", "0.6");
+        await Eventually.TrueAsync(async token => !await IsMemoryAlarmActiveAsync(token), TimeSpan.FromSeconds(30), "alarme de memória limpo no broker", cancellationToken);
+    }
+
+    public async Task<bool> IsMemoryAlarmActiveAsync(CancellationToken cancellationToken = default)
+    {
+        var result = await _container.ExecAsync(["rabbitmqctl", "eval", "rabbit_alarm:get_alarms()."], cancellationToken);
+        return result.ExitCode == 0 && result.Stdout.Contains("memory", StringComparison.Ordinal);
+    }
 
     public Task CloseAllConnectionsAsync(string reason, CancellationToken cancellationToken = default) =>
         ExecAsync(cancellationToken, "rabbitmqctl", "close_all_connections", reason);

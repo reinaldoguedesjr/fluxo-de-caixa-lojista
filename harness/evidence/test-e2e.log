@@ -1,15 +1,15 @@
 # test-e2e
-# data (UTC): 2026-12-13T23:36:26Z
-# commit: c7fadb5
+# data (UTC): 2026-12-13T23:50:21Z
+# commit: 8759ff8
 # comando: dotnet test tests/CashFlow.EndToEndTests -c Release --nologo
 
 Executando testes de D:\TesteCarrefour\fluxo-de-caixa-lojista\tests\CashFlow.EndToEndTests\bin\Release\net10.0\CashFlow.EndToEndTests.dll (net10.0|x64)
-D:\TesteCarrefour\fluxo-de-caixa-lojista\tests\CashFlow.EndToEndTests\bin\Release\net10.0\CashFlow.EndToEndTests.dll (net10.0|x64) aprovado (43s 542ms)
+D:\TesteCarrefour\fluxo-de-caixa-lojista\tests\CashFlow.EndToEndTests\bin\Release\net10.0\CashFlow.EndToEndTests.dll (net10.0|x64) aprovado (40s 210ms)
 
 Resumo da execução de teste: Aprovado!
   total: 5
   falhou: 0
   concluído com êxito: 5
   ignorados: 0
-  duração: 46s 115ms
+  duração: 40s 861ms
 # código de saída: 0
