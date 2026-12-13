@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Infraestrutura de persistência comum aos dois contextos: migração com DbUp serializada por advisory lock e health
+       check do PostgreSQL. Cada contexto tem o próprio banco e os próprios scripts; aqui só mora o mecanismo (ADR-0012). -->
+  <ItemGroup>
+    <PackageReference Include="Npgsql" />
+    <PackageReference Include="dbup-postgresql" />
+    <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+  </ItemGroup>
+
+</Project>

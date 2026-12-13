@@ -1,15 +1,15 @@
 # test-integration
-# data (UTC): 2026-12-13T05:25:22Z
-# commit: 6cd2570
+# data (UTC): 2026-12-13T12:16:20Z
+# commit: d5667d6
 # comando: dotnet test tests/CashFlow.IntegrationTests -c Release --nologo
 
 Executando testes de D:\TesteCarrefour\fluxo-de-caixa-lojista\tests\CashFlow.IntegrationTests\bin\Release\net10.0\CashFlow.IntegrationTests.dll (net10.0|x64)
-D:\TesteCarrefour\fluxo-de-caixa-lojista\tests\CashFlow.IntegrationTests\bin\Release\net10.0\CashFlow.IntegrationTests.dll (net10.0|x64) aprovado (48s 525ms)
+D:\TesteCarrefour\fluxo-de-caixa-lojista\tests\CashFlow.IntegrationTests\bin\Release\net10.0\CashFlow.IntegrationTests.dll (net10.0|x64) aprovado (50s 495ms)
 
 Resumo da execução de teste: Aprovado!
-  total: 41
+  total: 60
   falhou: 0
-  concluído com êxito: 41
+  concluído com êxito: 60
   ignorados: 0
-  duração: 49s 065ms
+  duração: 51s 080ms
 # código de saída: 0

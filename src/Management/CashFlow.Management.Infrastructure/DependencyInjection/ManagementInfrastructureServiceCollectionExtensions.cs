@@ -1,5 +1,7 @@
 using CashFlow.BuildingBlocks.Messaging.RabbitMq.Connection;
 using CashFlow.BuildingBlocks.Messaging.RabbitMq.Diagnostics;
+using CashFlow.BuildingBlocks.Persistence.Postgres.Health;
+using CashFlow.BuildingBlocks.Persistence.Postgres.Migrations;
 using CashFlow.Management.Application.Abstractions;
 using CashFlow.Management.Infrastructure.Health;
 using CashFlow.Management.Infrastructure.Messaging;
@@ -7,6 +9,7 @@ using CashFlow.Management.Infrastructure.Outbox;
 using CashFlow.Management.Infrastructure.Persistence;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Logging;
 using Npgsql;
 
@@ -24,13 +27,17 @@ public static class ManagementInfrastructureServiceCollectionExtensions
 
         services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton(_ => new NpgsqlDataSourceBuilder(connectionString).Build());
-        services.AddSingleton(provider => new DatabaseMigrator(connectionString, provider.GetRequiredService<ILogger<DatabaseMigrator>>()));
+        services.AddSingleton(provider => new DatabaseMigrator(connectionString, ManagementMigrations.Target, provider.GetRequiredService<ILogger<DatabaseMigrator>>()));
         services.TryAddSingleton<OutboxSignal>();
         services.AddScoped<IEntryRepository, EntryRepository>();
 
         services.AddOptions<OutboxBacklogOptions>();
         services.AddHealthChecks()
-            .AddCheck<PostgresHealthCheck>("postgres", tags: [ReadinessTag])
+            .Add(new HealthCheckRegistration(
+                "postgres",
+                provider => new PostgresHealthCheck(provider.GetRequiredService<NpgsqlDataSource>(), ManagementMigrations.Target.DisplayName),
+                failureStatus: null,
+                tags: [ReadinessTag]))
             .AddCheck<OutboxBacklogHealthCheck>("outbox-backlog");
 
         return services;

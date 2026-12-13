@@ -1,9 +1,29 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Implementações das portas: persistência (Dapper/Npgsql/DbUp), mensageria e health checks. -->
+  <!-- Implementações das portas: persistência (Dapper/Npgsql) com inbox e UPSERT, consumidor de eventos e health checks. -->
   <ItemGroup>
     <ProjectReference Include="..\CashFlow.Consolidation.Application\CashFlow.Consolidation.Application.csproj" />
     <ProjectReference Include="..\..\BuildingBlocks\CashFlow.BuildingBlocks.Messaging.RabbitMq\CashFlow.BuildingBlocks.Messaging.RabbitMq.csproj" />
+    <ProjectReference Include="..\..\BuildingBlocks\CashFlow.BuildingBlocks.Persistence.Postgres\CashFlow.BuildingBlocks.Persistence.Postgres.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Dapper" />
+    <PackageReference Include="Npgsql" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+    <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks" />
+    <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+    <PackageReference Include="Microsoft.Extensions.Options" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="CashFlow.UnitTests" />
+  </ItemGroup>
+
+  <!-- Migrações SQL versionadas, embutidas no assembly e aplicadas pelo DbUp em ordem de nome. -->
+  <ItemGroup>
+    <EmbeddedResource Include="Persistence\Migrations\*.sql" />
   </ItemGroup>
 
 </Project>

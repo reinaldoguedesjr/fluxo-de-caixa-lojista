@@ -1,42 +1,32 @@
+using CashFlow.BuildingBlocks.Hosting.Correlation;
+using CashFlow.BuildingBlocks.Hosting.DependencyInjection;
+using CashFlow.BuildingBlocks.Hosting.Health;
+using CashFlow.BuildingBlocks.Hosting.Logging;
 using CashFlow.BuildingBlocks.Messaging.RabbitMq.Connection;
+using CashFlow.BuildingBlocks.Persistence.Postgres.Migrations;
 using CashFlow.Management.Api.Correlation;
 using CashFlow.Management.Api.Endpoints;
 using CashFlow.Management.Api.Errors;
-using CashFlow.Management.Api.Health;
 using CashFlow.Management.Application.Abstractions;
 using CashFlow.Management.Application.Calendar;
 using CashFlow.Management.Application.DependencyInjection;
 using CashFlow.Management.Infrastructure.DependencyInjection;
 using CashFlow.Management.Infrastructure.Health;
 using CashFlow.Management.Infrastructure.Outbox;
-using CashFlow.Management.Infrastructure.Persistence;
 using Serilog;
-using Serilog.Formatting.Compact;
 
 // O mesmo binário serve de sonda de saúde para o HEALTHCHECK do Docker.
 if (HealthProbe.IsRequested(args))
 {
-    return await HealthProbe.RunAsync();
+    return await HealthProbe.RunAsync(defaultPort: 5100);
 }
 
-Log.Logger = new LoggerConfiguration()
-    .WriteTo.Console(new CompactJsonFormatter())
-    .CreateBootstrapLogger();
+Log.Logger = CashFlowSerilog.CreateBootstrapLogger();
 
 try
 {
     var builder = WebApplication.CreateBuilder(args);
-
-    // preserveStaticLogger: o logger do host é próprio e descartado com ele. O estático fica como logger de bootstrap,
-    // o que permite hospedar mais de uma instância da API no mesmo processo (testes de integração em paralelo).
-    builder.Host.UseSerilog(
-        (context, services, configuration) => configuration
-            .ReadFrom.Configuration(context.Configuration)
-            .ReadFrom.Services(services)
-            .Enrich.FromLogContext()
-            .Enrich.WithProperty("Service", "management-api")
-            .WriteTo.Console(new CompactJsonFormatter()),
-        preserveStaticLogger: true);
+    builder.Host.UseCashFlowSerilog("management-api");
 
     var connectionString = builder.Configuration.GetConnectionString("Management")
         ?? throw new InvalidOperationException("A connection string 'Management' não foi configurada (ConnectionStrings__Management).");
@@ -51,13 +41,10 @@ try
     builder.Services.Configure<RabbitMqOptions>(builder.Configuration.GetSection(RabbitMqOptions.SectionName));
     builder.Services.Configure<OutboxRelayOptions>(builder.Configuration.GetSection(OutboxRelayOptions.SectionName));
 
-    builder.Services.AddScoped<CorrelationContext>();
-    builder.Services.AddScoped<ICorrelationContext>(provider => provider.GetRequiredService<CorrelationContext>());
-
-    // Com ThrowOnBadRequest, corpo ilegível vira exceção e o ApiExceptionHandler responde ProblemDetails com o campo.
-    builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = true);
-    builder.Services.AddProblemDetails();
-    builder.Services.AddExceptionHandler<ApiExceptionHandler>();
+    // O handler de domínio vem antes do genérico: os handlers de exceção rodam na ordem de registro.
+    builder.Services.AddExceptionHandler<DomainExceptionHandler>();
+    builder.Services.AddCashFlowApiDefaults();
+    builder.Services.AddScoped<ICorrelationContext, CorrelationContextAdapter>();
     builder.Services.AddOpenApi();
 
     var app = builder.Build();
@@ -83,7 +70,7 @@ try
     }
 
     app.MapEntryEndpoints();
-    app.MapHealthEndpoints();
+    app.MapHealthEndpoints(ManagementInfrastructureServiceCollectionExtensions.ReadinessTag);
 
     await app.RunAsync();
     return 0;

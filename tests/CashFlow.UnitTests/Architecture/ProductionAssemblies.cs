@@ -11,7 +11,9 @@ internal static class ProductionAssemblies
 {
     public static IReadOnlyList<Assembly> All { get; } =
     [
+        typeof(global::CashFlow.BuildingBlocks.Hosting.AssemblyMarker).Assembly,
         typeof(global::CashFlow.BuildingBlocks.Messaging.RabbitMq.AssemblyMarker).Assembly,
+        typeof(global::CashFlow.BuildingBlocks.Persistence.Postgres.AssemblyMarker).Assembly,
         typeof(global::CashFlow.Management.Domain.AssemblyMarker).Assembly,
         typeof(global::CashFlow.Management.Application.AssemblyMarker).Assembly,
         typeof(global::CashFlow.Management.Infrastructure.AssemblyMarker).Assembly,

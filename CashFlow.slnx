@@ -1,7 +1,9 @@
 <Solution>
   <Folder Name="/src/" />
   <Folder Name="/src/BuildingBlocks/">
+    <Project Path="src/BuildingBlocks/CashFlow.BuildingBlocks.Hosting/CashFlow.BuildingBlocks.Hosting.csproj" />
     <Project Path="src/BuildingBlocks/CashFlow.BuildingBlocks.Messaging.RabbitMq/CashFlow.BuildingBlocks.Messaging.RabbitMq.csproj" />
+    <Project Path="src/BuildingBlocks/CashFlow.BuildingBlocks.Persistence.Postgres/CashFlow.BuildingBlocks.Persistence.Postgres.csproj" />
   </Folder>
   <Folder Name="/src/Management/">
     <Project Path="src/Management/CashFlow.Management.Domain/CashFlow.Management.Domain.csproj" />

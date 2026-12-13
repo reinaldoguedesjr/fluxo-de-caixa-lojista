@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Infraestrutura de hospedagem comum aos hosts HTTP dos dois contextos: correlação, ProblemDetails, health checks,
+       sonda de saúde para o Docker e configuração do Serilog. Não conhece regra de negócio nem os contextos (ADR-0012). -->
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Serilog.AspNetCore" />
+    <PackageReference Include="Serilog.Formatting.Compact" />
+  </ItemGroup>
+
+</Project>

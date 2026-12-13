@@ -9,7 +9,9 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\src\BuildingBlocks\CashFlow.BuildingBlocks.Hosting\CashFlow.BuildingBlocks.Hosting.csproj" />
     <ProjectReference Include="..\..\src\BuildingBlocks\CashFlow.BuildingBlocks.Messaging.RabbitMq\CashFlow.BuildingBlocks.Messaging.RabbitMq.csproj" />
+    <ProjectReference Include="..\..\src\BuildingBlocks\CashFlow.BuildingBlocks.Persistence.Postgres\CashFlow.BuildingBlocks.Persistence.Postgres.csproj" />
     <ProjectReference Include="..\..\src\Management\CashFlow.Management.Domain\CashFlow.Management.Domain.csproj" />
     <ProjectReference Include="..\..\src\Management\CashFlow.Management.Application\CashFlow.Management.Application.csproj" />
     <ProjectReference Include="..\..\src\Management\CashFlow.Management.Infrastructure\CashFlow.Management.Infrastructure.csproj" />

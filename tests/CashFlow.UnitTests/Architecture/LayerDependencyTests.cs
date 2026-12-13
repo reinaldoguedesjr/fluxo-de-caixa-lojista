@@ -5,13 +5,18 @@ namespace CashFlow.UnitTests.Architecture;
 
 /// <summary>
 /// Regras de dependência da Clean Architecture por contexto e de isolamento entre os dois sistemas.
-/// As dependências apontam para dentro: Api e Worker → Infrastructure → Application → Domain.
+/// As dependências apontam para dentro: Api e Worker → Infrastructure → Application → Domain. Os BuildingBlocks são
+/// infraestrutura compartilhada: só Infrastructure e hosts os usam, e eles não conhecem nenhum contexto (ADR-0012).
 /// </summary>
 public sealed class LayerDependencyTests
 {
     private const string Management = "CashFlow.Management";
     private const string Consolidation = "CashFlow.Consolidation";
+    private const string Hosting = "CashFlow.BuildingBlocks.Hosting";
     private const string Messaging = "CashFlow.BuildingBlocks.Messaging.RabbitMq";
+    private const string Persistence = "CashFlow.BuildingBlocks.Persistence.Postgres";
+
+    private static readonly string[] BuildingBlocks = [Hosting, Messaging, Persistence];
 
     // Bibliotecas de infraestrutura que não podem vazar para o domínio.
     private static readonly string[] FrameworkDependencies =
@@ -21,15 +26,18 @@ public sealed class LayerDependencyTests
 
     // A camada de aplicação pode usar abstrações (Microsoft.Extensions.*, FluentValidation), mas não implementações.
     private static readonly string[] InfrastructureDependencies =
-        ["Dapper", "Npgsql", "DbUp", "RabbitMQ", "Microsoft.AspNetCore", "Serilog", Messaging];
+        ["Dapper", "Npgsql", "DbUp", "RabbitMQ", "Microsoft.AspNetCore", "Serilog", .. BuildingBlocks];
 
     public static TheoryData<string> Contexts => new() { Management, Consolidation };
+
+    public static TheoryData<string> SharedBlocks => new() { Hosting, Messaging, Persistence };
 
     [Theory]
     [MemberData(nameof(Contexts))]
     public void Domain_nao_depende_de_outra_camada_nem_de_framework(string context)
     {
-        var forbidden = new[] { $"{context}.Application", $"{context}.Infrastructure", $"{context}.Api", $"{context}.Worker", Messaging }
+        var forbidden = new[] { $"{context}.Application", $"{context}.Infrastructure", $"{context}.Api", $"{context}.Worker" }
+            .Concat(BuildingBlocks)
             .Concat(FrameworkDependencies)
             .ToArray();
 
@@ -51,7 +59,7 @@ public sealed class LayerDependencyTests
     [MemberData(nameof(Contexts))]
     public void Infrastructure_nao_depende_de_hosts(string context)
     {
-        AssertNoDependency(Layer(context, "Infrastructure"), $"{context}.Api", $"{context}.Worker");
+        AssertNoDependency(Layer(context, "Infrastructure"), $"{context}.Api", $"{context}.Worker", Hosting);
     }
 
     [Fact]
@@ -66,10 +74,11 @@ public sealed class LayerDependencyTests
         AssertNoDependency(Layer(Consolidation, "Worker"), Management);
     }
 
-    [Fact]
-    public void Mensageria_compartilhada_nao_conhece_os_contextos()
+    [Theory]
+    [MemberData(nameof(SharedBlocks))]
+    public void Blocos_compartilhados_nao_conhecem_os_contextos(string block)
     {
-        AssertNoDependency(ProductionAssemblies.Named(Messaging), Management, Consolidation);
+        AssertNoDependency(ProductionAssemblies.Named(block), Management, Consolidation);
     }
 
     private static Assembly Layer(string context, string layer) => ProductionAssemblies.Named($"{context}.{layer}");

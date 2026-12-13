@@ -56,7 +56,7 @@ flowchart TB
     APP --> DOM
 ```
 
-Dependências apontam para dentro. Hosts não são camadas: compõem dependências e expõem o processo. Verificado por testes de arquitetura em todo build.
+Dependências apontam para dentro. Hosts não são camadas: compõem dependências e expõem o processo. Três projetos em `src/BuildingBlocks` são infraestrutura compartilhada pelos dois contextos, sem conhecer nenhum deles: `Hosting` (correlação, ProblemDetails, health, Serilog), usado só pelos hosts; `Messaging.RabbitMq` e `Persistence.Postgres`, usados pelas `Infrastructure` (ADR-0012). Verificado por testes de arquitetura em todo build.
 
 ## Fluxo de um lançamento
 
