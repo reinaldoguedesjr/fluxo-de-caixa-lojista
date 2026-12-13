@@ -32,7 +32,7 @@ public sealed class Entry
 
     public string? Description { get; }
 
-    /// <summary>Instante de registro no servidor, em UTC. Serve à auditoria, não ao cálculo de saldo.</summary>
+    /// <summary>Instante de registro no servidor, em UTC, com precisão de microssegundo. Serve à auditoria, não ao cálculo de saldo.</summary>
     public DateTimeOffset CreatedAt { get; }
 
     /// <summary>
@@ -82,7 +82,15 @@ public sealed class Entry
                 $"A descrição deve ter no máximo {EntryRules.MaxDescriptionLength} caracteres.");
         }
 
-        return new Entry(Guid.CreateVersion7(createdAt), type, normalizedAmount, date, normalizedDescription, createdAt.ToUniversalTime());
+        return new Entry(Guid.CreateVersion7(createdAt), type, normalizedAmount, date, normalizedDescription, TruncateToMicroseconds(createdAt));
+    }
+
+    // O banco guarda timestamptz com precisão de microssegundo; truncar aqui garante que o lançamento devolvido no
+    // registro seja idêntico ao lido depois, em vez de diferir nos últimos 100 nanossegundos.
+    private static DateTimeOffset TruncateToMicroseconds(DateTimeOffset instant)
+    {
+        var utc = instant.ToUniversalTime();
+        return new DateTimeOffset(utc.Ticks - (utc.Ticks % (TimeSpan.TicksPerMillisecond / 1000)), TimeSpan.Zero);
     }
 
     /// <summary>

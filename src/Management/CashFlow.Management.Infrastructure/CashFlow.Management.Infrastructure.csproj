@@ -6,4 +6,19 @@
     <ProjectReference Include="..\..\BuildingBlocks\CashFlow.BuildingBlocks.Messaging.RabbitMq\CashFlow.BuildingBlocks.Messaging.RabbitMq.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <PackageReference Include="Dapper" />
+    <PackageReference Include="Npgsql" />
+    <PackageReference Include="dbup-postgresql" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+    <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+    <PackageReference Include="Microsoft.Extensions.Options" />
+  </ItemGroup>
+
+  <!-- Migrações SQL versionadas, embutidas no assembly e aplicadas pelo DbUp em ordem de nome. -->
+  <ItemGroup>
+    <EmbeddedResource Include="Persistence\Migrations\*.sql" />
+  </ItemGroup>
+
 </Project>

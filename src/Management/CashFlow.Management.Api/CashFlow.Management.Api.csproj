@@ -6,4 +6,18 @@
     <ProjectReference Include="..\CashFlow.Management.Infrastructure\CashFlow.Management.Infrastructure.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <PackageReference Include="Swashbuckle.AspNetCore.SwaggerUI" />
+    <PackageReference Include="Serilog.AspNetCore" />
+    <PackageReference Include="Serilog.Formatting.Compact" />
+  </ItemGroup>
+
+  <!-- Permite que o ambiente de teste hospede esta API em processo com WebApplicationFactory. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="CashFlow.TestSupport" />
+    <InternalsVisibleTo Include="CashFlow.UnitTests" />
+    <InternalsVisibleTo Include="CashFlow.IntegrationTests" />
+  </ItemGroup>
+
 </Project>

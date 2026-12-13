@@ -1,5 +1,5 @@
 # Integração contínua. Usa os mesmos comandos dos scripts em harness/scripts para que o que passa localmente
-# seja o que passa aqui. O job de integração com Docker entra na etapa 2, quando existirem testes para rodar.
+# seja o que passa aqui. O job de integração usa o Docker do runner (Testcontainers) e roda em paralelo ao de build.
 name: CI
 
 on:
@@ -29,3 +29,24 @@ jobs:
 
       - name: Testes unitários e de arquitetura
         run: dotnet test tests/CashFlow.UnitTests -c Release --no-build --nologo
+
+  testes-de-integracao:
+    name: Testes de integração (Docker)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Instalar .NET SDK (versão do global.json)
+        uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Restaurar pacotes
+        run: dotnet restore CashFlow.slnx
+
+      - name: Compilar (avisos são erros)
+        run: dotnet build CashFlow.slnx -c Release --no-restore --nologo
+
+      - name: Testes de integração com PostgreSQL real
+        run: dotnet test tests/CashFlow.IntegrationTests -c Release --no-build --nologo

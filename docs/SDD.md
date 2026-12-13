@@ -434,7 +434,8 @@ Ordem de valor para o avaliador, se o tempo apertar: 0, 1, 2, 4, 3, 5, 8, 7, 6. 
 |---|---|---|
 | 0 | Concluída em 2026-12-13 | Build 0 avisos; 10 testes; CI verde |
 | 1 | Concluída em 2026-12-13 | Build 0 avisos; 77 testes unitários (invariantes P4 a P7, validadores, casos de uso, calendário P6, serialização do evento) |
-| 2 a 8 | Pendentes | |
+| 2 | Concluída em 2026-12-13 | Build 0 avisos; 92 unitários; 22 de integração com PostgreSQL real (CA-01, CA-02, migração concorrente, atomicidade lançamento + Outbox, health, correlation id) |
+| 3 a 8 | Pendentes | |
 
 ---
 

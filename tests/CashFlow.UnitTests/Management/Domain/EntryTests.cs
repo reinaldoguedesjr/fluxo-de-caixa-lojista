@@ -143,6 +143,16 @@ public sealed class EntryTests
     }
 
     [Fact]
+    public void Instante_de_criacao_e_truncado_a_microssegundos_como_no_banco()
+    {
+        var withTicks = new DateTimeOffset(2026, 12, 12, 10, 0, 0, TimeSpan.Zero).AddTicks(1_234_567);
+
+        var entry = Entry.Record(EntryType.Credit, 1m, Today, null, Today, withTicks);
+
+        entry.CreatedAt.Should().Be(new DateTimeOffset(2026, 12, 12, 10, 0, 0, TimeSpan.Zero).AddTicks(1_234_560));
+    }
+
+    [Fact]
     public void Identificadores_crescem_com_o_tempo()
     {
         var first = Entry.Record(EntryType.Credit, 1m, Today, null, Today, Now);
