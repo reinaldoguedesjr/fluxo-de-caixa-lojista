@@ -1,0 +1,35 @@
+# demo-consolidation-db-down
+# data (UTC): 2026-12-13T14:24:55Z
+# commit: 28a46b8
+# comando: demo
+
+ok: gestão pronta em 0s
+ok: API de consolidação pronta em 0s
+ok: Worker pronto (consumindo) em 0s
+saldo do dia 2026-12-12 antes: {"date":"2026-12-12","totalCredits":1160.00,"totalDebits":350.00,"netAmount":810.00,"closingBalance":810.00,"entriesCount":102,"consolidatedAt":"2026-12-13T14:24:46.527075+00:00"}
+
+== Parando o PostgreSQL da consolidação
+ Container cashflow-postgres-consolidation-1  Stopping
+ Container cashflow-postgres-consolidation-1  Stopped
+API de consolidação /health/ready: 503 (sem banco não há saldo para ler)
+
+== Registrando 20 créditos de 3.00 com o banco da consolidação parado
+lançamentos aceitos: 20 de 20
+gestão /health/ready: 200
+ok: Worker em pausa (Paused) em 1s
+Worker /health/ready: 503; estado=Paused; motivo=InfrastructureDown: PostgresException: 57P01: terminating connection due to administrator command
+ok: 20 mensagens devolvidas à fila, prontas em 2s
+DLQ: 0 (banco fora nunca gera DLQ)
+
+== Religando o PostgreSQL da consolidação
+ Container cashflow-postgres-consolidation-1  Starting
+ Container cashflow-postgres-consolidation-1  Started
+ok: Worker pronto de novo (retomada automática) em 8s
+ok: 20 lançamentos a mais no saldo em 0s
+saldo do dia depois: {"date":"2026-12-12","totalCredits":1220.00,"totalDebits":350.00,"netAmount":870.00,"closingBalance":870.00,"entriesCount":122,"consolidatedAt":"2026-12-13T14:25:19.169846+00:00"}
+"name": "consumer", "status": "Healthy", "description": "Consumindo a fila de lan\u00E7amentos.", "durationMs": 0, "data": { "state": "Consuming", "applied": 60, "duplicates": 0, "poison": 0, "requeued": 17, "retries": 0, "pauses": 1, "channelFailures": 0
+ok: fila de trabalho vazia em 11s
+DLQ: 0
+
+DEMO OK: Worker pausou com o banco fora, nada foi perdido nem foi à DLQ, e retomou sozinho
+# código de saída: 0

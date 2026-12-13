@@ -2,7 +2,7 @@
 
 Solução em C# / .NET 10 para o desafio técnico de Desenvolvedor de Software: um lojista registra créditos e débitos e consulta o saldo consolidado por dia. Dois sistemas independentes, integrados por eventos, de modo que o registro de lançamentos continua funcionando mesmo com a consolidação, o banco dela ou o próprio broker fora do ar.
 
-> **Estado atual: etapas 0 a 4 de 8 concluídas.** Os dois sistemas estão completos e integrados. A API de gestão registra lançamentos e publica os eventos pela Outbox, sobrevivendo a broker parado, fila cheia e conexão bloqueada. O Worker de consolidação consome cada evento exatamente uma vez (inbox + UPSERT na mesma transação), pausa sozinho quando o banco cai e retoma quando ele volta, manda mensagens inválidas para a DLQ e expõe sua prontidão. A API de consolidação responde o saldo por dia e por período. Os critérios de aceite ponta a ponta (CA-03, CA-04, CA-05, CA-07 e CA-08) passam com os três hosts, broker e bancos reais. **Ainda não há Docker Compose** (etapa 5): os processos sobem à mão, como descrito abaixo. Este README é atualizado a cada etapa e só descreve o que já existe e foi verificado. O plano completo está em [docs/SDD.md](docs/SDD.md), seção 13.
+> **Estado atual: etapas 0 a 5 de 8 concluídas.** Os dois sistemas estão completos e integrados. A API de gestão registra lançamentos e publica os eventos pela Outbox, sobrevivendo a broker parado, fila cheia e conexão bloqueada. O Worker de consolidação consome cada evento exatamente uma vez (inbox + UPSERT na mesma transação), pausa sozinho quando o banco cai e retoma quando ele volta, manda mensagens inválidas para a DLQ e expõe sua prontidão. A API de consolidação responde o saldo por dia e por período. Os critérios de aceite ponta a ponta (CA-03, CA-04, CA-05, CA-07 e CA-08) passam com os três hosts, broker e bancos reais. Tudo sobe com um comando, `docker compose up --build --wait`, e seis scripts do harness provam contra esse ambiente que a gestão segue aceitando lançamentos com Worker, broker ou banco da consolidação parados, e que tudo se consolida quando eles voltam (seção "Subir o ambiente completo"). Este README é atualizado a cada etapa e só descreve o que já existe e foi verificado. O plano completo está em [docs/SDD.md](docs/SDD.md), seção 13.
 
 ## Visão em um minuto
 
@@ -22,6 +22,8 @@ Decisões e justificativas: [docs/architecture.md](docs/architecture.md), [docs/
 | Bash ou PowerShell | | Scripts em `harness/scripts` |
 
 ## Como executar
+
+Para ver tudo funcionando com um comando, vá direto a "Subir o ambiente completo". As seções anteriores a ela servem para compilar, testar e rodar cada host à mão.
 
 ### Compilar e rodar os testes que não dependem de Docker
 
@@ -51,7 +53,7 @@ Em PowerShell: `.\harness\scripts\test-integration.ps1`. Precisa de Docker em ex
 
 ### Rodar a API de gestão localmente
 
-Até a etapa 5 não há Compose, então PostgreSQL e RabbitMQ sobem à mão. O broker lê as definições de `deploy/rabbitmq` (vhost, usuário `cashflow` de desenvolvimento, permissões e a policy da fila de trabalho):
+O caminho mais curto é o Compose, na seção "Subir o ambiente completo"; esta e as próximas seções mostram cada host subindo à mão, com PostgreSQL e RabbitMQ em containers avulsos. O broker lê as definições de `deploy/rabbitmq` (vhost, usuário `cashflow` de desenvolvimento, permissões e a policy da fila de trabalho):
 
 ```bash
 docker run -d --name cashflow-pg -e POSTGRES_USER=cashflow -e POSTGRES_PASSWORD=troque-me -e POSTGRES_DB=cashflow_management -p 5432:5432 postgres:17-alpine
@@ -162,7 +164,35 @@ O que o consumidor garante, verificado por testes contra broker e banco reais em
 
 ### Subir o ambiente completo
 
-Entra na etapa 5 com `docker compose up --build --wait`. Ainda não disponível.
+Com Docker, um comando sobe tudo: dois PostgreSQL (um por contexto, [ADR-0007](docs/adr/ADR-0007-um-postgresql-por-contexto-no-compose.md)), RabbitMQ com as definições de `deploy/rabbitmq`, a API de gestão, o Worker e a API de consolidação, cada um em sua imagem, construídas por um único `Dockerfile` multi-stage parametrizado pelo projeto:
+
+```bash
+docker compose up --build --wait
+```
+
+O `--wait` só retorna quando os seis serviços estão saudáveis: os bancos por `pg_isready`, o broker por `rabbitmq-diagnostics` e os hosts pela própria aplicação (`--health-probe`, sem `curl` na imagem). Os hosts aplicam suas migrações ao iniciar e sobem na ordem das dependências (`depends_on` com `condition: service_healthy`); a API de gestão depende só do seu banco, de propósito: ela precisa subir e funcionar sem broker.
+
+| Serviço | Endereço no host |
+|---|---|
+| API de gestão | `http://localhost:5100` (`/health`, `/api/entries`) |
+| API de consolidação | `http://localhost:5200` (`/health`, `/api/daily-balances/{data}`) |
+| Worker de consolidação | `http://localhost:5300` (só `/health*`) |
+| RabbitMQ | AMQP em `localhost:5672`; interface em `http://localhost:15672` (usuário `cashflow`, senha `cashflow-dev`) |
+
+Os bancos não publicam portas. As credenciais vêm de variáveis com padrões de desenvolvimento; para trocá-las, copie `.env.example` para `.env` (ignorado pelo git). A senha do RabbitMQ precisa bater com o hash em `deploy/rabbitmq/definitions.json` (gerado por `harness/scripts/rabbitmq-hash-password`). As imagens rodam em Release, com usuário não root e sem Swagger (ele só existe em Development).
+
+Scripts do harness sobre esse ambiente, em Bash e PowerShell, cada um gravando `harness/evidence/<nome>.log`:
+
+| Script | O que prova |
+|---|---|
+| `compose-up` | Constrói as imagens e sobe os seis serviços com `--wait` |
+| `smoke` | Três sondas em `200`, policy efetiva na fila (com DLQ e `delivery-limit`), um crédito e um débito consolidados no saldo do dia, DLQ vazia |
+| `demo-worker-down` | Worker parado: a gestão aceita 20 lançamentos e a fila acumula 20; ao religar, tudo chega ao saldo e a DLQ segue vazia |
+| `demo-broker-down` | Broker parado: a gestão aceita 20 lançamentos com `/health` em `Degraded` e os eventos na Outbox; ao religar, a Outbox esvazia e os 20 chegam ao saldo |
+| `demo-consolidation-db-down` | Banco da consolidação parado: a gestão aceita 20 lançamentos, o Worker pausa (`/health/ready` em `503`, estado `Paused`) e a fila segura as mensagens; ao religar o banco, o Worker retoma sozinho e consolida tudo |
+| `demo-management-down` | Gestão parada: as consultas de saldo e o Worker seguem prontos; ao religar, a gestão volta a aceitar lançamentos sem intervenção |
+
+Cada demonstração religa o que a anterior tenha deixado parado antes de começar. Para derrubar tudo e apagar os volumes: `./harness/scripts/compose-down.sh` (ou `docker compose down -v`).
 
 ## Estrutura do repositório
 
@@ -179,10 +209,14 @@ tests/
   CashFlow.IntegrationTests   Testcontainers: PostgreSQL e RabbitMQ reais, injeção de falhas no Worker
   CashFlow.EndToEndTests      os três hosts em processo contra broker e bancos reais: CA-03, CA-04, CA-05, CA-07, CA-08
   CashFlow.TestSupport        ambiente comum das suítes com containers
+deploy/docker/entrypoint.sh   entrada das imagens: exec dotnet, para o SIGTERM chegar ao processo
 deploy/rabbitmq/              rabbitmq.conf e definitions.json (vhost, usuário dev, policy) usados por Compose e testes
 docs/                         SDD, arquitetura, ADRs, propostas técnicas, fluxo de trabalho com IA
-harness/                      scripts de verificação e evidências das execuções
-.github/workflows/ci.yml      build com avisos como erro, testes unitários e job de integração com Docker
+harness/                      scripts de verificação, smoke, demonstrações de falha e evidências das execuções
+Dockerfile                    imagem multi-stage única para os três hosts, parametrizada pelo projeto
+docker-compose.yml            dois PostgreSQL, RabbitMQ e os três hosts, com health checks para o --wait
+.env.example                  variáveis do Compose com os padrões de desenvolvimento
+.github/workflows/ci.yml      build com avisos como erro, testes unitários, integração com Docker e Compose com smoke e demonstrações
 ```
 
 ## Regras de negócio já implementadas

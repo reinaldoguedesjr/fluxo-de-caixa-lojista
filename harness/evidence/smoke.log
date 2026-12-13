@@ -1,0 +1,25 @@
+# smoke
+# data (UTC): 2026-12-13T14:26:30Z
+# commit: 28a46b8
+# comando: smoke
+
+
+== Prontidão dos três hosts
+ok: gestão pronta em 0s
+ok: API de consolidação pronta em 0s
+ok: Worker pronto (consumindo) em 0s
+
+== Policy efetiva da fila de trabalho (ADR-0009): a fila não pode existir sem DLX
+ok: policy efetiva visível na API de gerenciamento em 0s
+"effective_policy_definition":{"dead-letter-exchange":"cashflow.dlx","dead-letter-routing-key":"consolidation.entry-recorded.dlq","dead-letter-strategy":"at-least-once","delivery-limit":10,"max-length":1000000,"overflow":"reject-publish"}
+
+== Crédito de 1000.00 e débito de 300.00 em 2026-12-12
+lançamentos já consolidados no dia: 126
+ok: dois lançamentos a mais no saldo do dia em 0s
+{"date":"2026-12-12","totalCredits":3234.00,"totalDebits":950.00,"netAmount":2284.00,"closingBalance":2284.00,"entriesCount":128,"consolidatedAt":"2026-12-13T14:26:34.421487+00:00"}
+
+== DLQ
+mensagens na DLQ: 0
+
+SMOKE OK
+# código de saída: 0

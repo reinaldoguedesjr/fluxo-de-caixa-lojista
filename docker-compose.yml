@@ -1,0 +1,122 @@
+# Ambiente completo: dois PostgreSQL (um por contexto, ADR-0007), RabbitMQ com as definições de deploy/rabbitmq
+# e os três hosts construídos pelo mesmo Dockerfile. Valores sensíveis vêm de .env (ver .env.example); sem .env,
+# valem os padrões de desenvolvimento abaixo.
+#
+#   docker compose up --build --wait      sobe tudo e só retorna quando os seis serviços estão saudáveis
+#   docker compose down -v                derruba e apaga os volumes dos bancos
+#
+# A gestão depende só do próprio banco: ela sobe e aceita lançamentos mesmo sem broker e sem consolidação (RNF-1).
+
+name: cashflow
+
+services:
+  postgres-management:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-cashflow}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-troque-me-somente-local}
+      POSTGRES_DB: cashflow_management
+    volumes:
+      - postgres-management-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  postgres-consolidation:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-cashflow}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-troque-me-somente-local}
+      POSTGRES_DB: cashflow_consolidation
+    volumes:
+      - postgres-consolidation-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  rabbitmq:
+    image: rabbitmq:4.1-management-alpine
+    # Usuário, permissões e a policy da fila de trabalho vêm do definitions.json (ADR-0009). A senha do usuário
+    # cashflow é o hash gravado nesse arquivo; para trocá-la, gere outro hash com harness/scripts/rabbitmq-hash-password.
+    volumes:
+      - ./deploy/rabbitmq/rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro
+      - ./deploy/rabbitmq/definitions.json:/etc/rabbitmq/definitions.json:ro
+      - rabbitmq-data:/var/lib/rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    healthcheck:
+      test: ["CMD-SHELL", "rabbitmq-diagnostics -q check_running && rabbitmq-diagnostics -q check_local_alarms"]
+      interval: 5s
+      timeout: 10s
+      retries: 24
+      start_period: 20s
+
+  management-api:
+    build:
+      context: .
+      args:
+        PROJECT_PATH: src/Management/CashFlow.Management.Api
+        PROJECT_NAME: CashFlow.Management.Api
+    image: cashflow/management-api
+    environment:
+      ConnectionStrings__Management: Host=postgres-management;Port=5432;Database=cashflow_management;Username=${POSTGRES_USER:-cashflow};Password=${POSTGRES_PASSWORD:-troque-me-somente-local}
+      RabbitMq__HostName: rabbitmq
+      RabbitMq__UserName: ${RABBITMQ_USER:-cashflow}
+      RabbitMq__Password: ${RABBITMQ_PASSWORD:-cashflow-dev}
+    ports:
+      - "5100:8080"
+    depends_on:
+      postgres-management:
+        condition: service_healthy
+    restart: unless-stopped
+
+  consolidation-worker:
+    build:
+      context: .
+      args:
+        PROJECT_PATH: src/Consolidation/CashFlow.Consolidation.Worker
+        PROJECT_NAME: CashFlow.Consolidation.Worker
+    image: cashflow/consolidation-worker
+    environment:
+      ConnectionStrings__Consolidation: Host=postgres-consolidation;Port=5432;Database=cashflow_consolidation;Username=${POSTGRES_USER:-cashflow};Password=${POSTGRES_PASSWORD:-troque-me-somente-local}
+      RabbitMq__HostName: rabbitmq
+      RabbitMq__UserName: ${RABBITMQ_USER:-cashflow}
+      RabbitMq__Password: ${RABBITMQ_PASSWORD:-cashflow-dev}
+    ports:
+      - "5300:8080"
+    depends_on:
+      postgres-consolidation:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    # O consumidor drena handlers em voo por até 10 s no SIGTERM; o Docker precisa esperar mais que isso.
+    stop_grace_period: 20s
+    restart: unless-stopped
+
+  consolidation-api:
+    build:
+      context: .
+      args:
+        PROJECT_PATH: src/Consolidation/CashFlow.Consolidation.Api
+        PROJECT_NAME: CashFlow.Consolidation.Api
+    image: cashflow/consolidation-api
+    environment:
+      ConnectionStrings__Consolidation: Host=postgres-consolidation;Port=5432;Database=cashflow_consolidation;Username=${POSTGRES_USER:-cashflow};Password=${POSTGRES_PASSWORD:-troque-me-somente-local}
+    ports:
+      - "5200:8080"
+    depends_on:
+      postgres-consolidation:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  postgres-management-data:
+  postgres-consolidation-data:
+  rabbitmq-data:

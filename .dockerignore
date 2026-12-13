@@ -1,0 +1,18 @@
+# Só o necessário para compilar os hosts entra no contexto de build.
+**/bin/
+**/obj/
+**/TestResults/
+tests/
+docs/
+harness/
+performance/
+deploy/rabbitmq/
+.git/
+.github/
+.vs/
+.idea/
+.vscode/
+.env
+*.md
+*.pdf
+*.log

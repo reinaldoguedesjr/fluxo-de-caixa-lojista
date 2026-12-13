@@ -1,5 +1,5 @@
 # Integração contínua. Usa os mesmos comandos dos scripts em harness/scripts para que o que passa localmente
-# seja o que passa aqui. O job de integração usa o Docker do runner (Testcontainers) e roda em paralelo ao de build.
+# seja o que passa aqui. Os jobs com Docker (Testcontainers; Compose com smoke e demonstrações) rodam em paralelo ao de build.
 name: CI
 
 on:
@@ -53,3 +53,36 @@ jobs:
 
       - name: Testes ponta a ponta (três hosts em processo, broker e bancos reais)
         run: dotnet test tests/CashFlow.EndToEndTests -c Release --no-build --nologo
+
+  compose-smoke-e-demonstracoes:
+    name: Compose, smoke e demonstrações de falha (Docker)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Subir o ambiente completo (imagens construídas aqui, --wait até todos saudáveis)
+        run: ./harness/scripts/compose-up.sh
+
+      - name: Smoke
+        run: ./harness/scripts/smoke.sh
+
+      - name: Demonstração CA-07, Worker parado e religado
+        run: ./harness/scripts/demo-worker-down.sh
+
+      - name: Demonstração CA-08, RabbitMQ parado e religado
+        run: ./harness/scripts/demo-broker-down.sh
+
+      - name: Demonstração T7, PostgreSQL da consolidação parado e religado
+        run: ./harness/scripts/demo-consolidation-db-down.sh
+
+      - name: Demonstração, gestão parada e religada
+        run: ./harness/scripts/demo-management-down.sh
+
+      - name: Logs dos containers (só em falha)
+        if: failure()
+        run: docker compose logs --no-color --tail 200
+
+      - name: Derrubar o ambiente
+        if: always()
+        run: docker compose down -v --remove-orphans

@@ -1,0 +1,29 @@
+# demo-management-down
+# data (UTC): 2026-12-13T14:26:35Z
+# commit: 28a46b8
+# comando: demo
+
+ok: gestão pronta em 0s
+ok: API de consolidação pronta em 0s
+ok: Worker pronto (consumindo) em 0s
+
+== Parando a gestão
+ Container cashflow-management-api-1  Stopping
+ Container cashflow-management-api-1  Stopped
+ok: gestão fora em 0s
+lançamento com a gestão parada: HTTP 000 (esperado 000: não há quem responda)
+API de consolidação /health/ready: 200
+Worker /health/ready: 200
+saldo do dia 2026-12-12 segue disponível: {"date":"2026-12-12","totalCredits":3234.00,"totalDebits":950.00,"netAmount":2284.00,"closingBalance":2284.00,"entriesCount":128,"consolidatedAt":"2026-12-13T14:26:34.421487+00:00"}
+
+== Religando a gestão
+ Container cashflow-postgres-management-1  Waiting
+ Container cashflow-postgres-management-1  Healthy
+ Container cashflow-management-api-1  Starting
+ Container cashflow-management-api-1  Started
+ok: gestão pronta em 2s
+ok: lançamento consolidado em 2s
+saldo do dia depois: {"date":"2026-12-12","totalCredits":3241.00,"totalDebits":950.00,"netAmount":2291.00,"closingBalance":2291.00,"entriesCount":129,"consolidatedAt":"2026-12-13T14:26:42.949078+00:00"}
+
+DEMO OK: a consolidação não depende da gestão, e a gestão volta a operar sem intervenção
+# código de saída: 0

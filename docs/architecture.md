@@ -37,6 +37,8 @@ flowchart LR
     Q -- "entrega (prefetch 16, ack manual)" --> CW
 ```
 
+No ambiente de avaliação, cada caixa acima é um container do `docker-compose.yml`: os dois PostgreSQL são serviços separados ([ADR-0007](adr/ADR-0007-um-postgresql-por-contexto-no-compose.md)), para que parar um deles afete um lado só, e os três hosts saem do mesmo `Dockerfile` multi-stage. As demonstrações de falha do harness (`harness/scripts/demo-*`) param e religam exatamente um desses containers por vez e registram o comportamento observado em `harness/evidence/`.
+
 ## Camadas dentro de cada contexto
 
 ```mermaid
