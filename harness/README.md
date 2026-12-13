@@ -8,6 +8,7 @@ O CI (`.github/workflows/ci.yml`) roda os mesmos comandos. O que passa localment
 |---|---|---|
 | `build.sh` / `build.ps1` | `dotnet build` em Release com avisos como erro | Não |
 | `test-unit.sh` / `test-unit.ps1` | Testes unitários, de arquitetura e de contrato | Não |
-| `test-integration.sh` / `test-integration.ps1` | Testes de integração e ponta a ponta com Testcontainers | Sim |
+| `test-integration.sh` / `test-integration.ps1` | Testes de integração e ponta a ponta com Testcontainers (PostgreSQL e RabbitMQ) | Sim |
+| `rabbitmq-hash-password.sh` / `rabbitmq-hash-password.ps1` | Gera o `password_hash` (SHA-256 com salt) de um usuário para `deploy/rabbitmq/definitions.json`; não grava evidência | Não |
 
 Scripts previstos nas próximas etapas: `compose-up`, `smoke`, `demo-worker-down`, `demo-broker-down`, `demo-consolidation-db-down`, `demo-management-down`, `dlq-replay`, `load`.

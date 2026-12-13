@@ -160,10 +160,15 @@ public sealed class EntryEndpointsTests(PostgresContainerFixture postgres) : IAs
         (await _client.GetAsync(new Uri("/health/live", UriKind.Relative), cancellationToken)).StatusCode.Should().Be(HttpStatusCode.OK);
         (await _client.GetAsync(new Uri("/health/ready", UriKind.Relative), cancellationToken)).StatusCode.Should().Be(HttpStatusCode.OK);
 
+        // Sem broker configurado neste teste, o agregado é Degraded por causa do check "rabbitmq", e só por ele:
+        // broker fora degrada a publicação, não a gestão (RNF-1). O ready acima continua 200.
         var aggregate = await _client.GetFromJsonAsync<JsonObject>("/health", cancellationToken);
-        aggregate!["status"]!.GetValue<string>().Should().Be("Healthy");
-        var backlog = aggregate["checks"]!.AsArray().Single(check => check!["name"]!.GetValue<string>() == "outbox-backlog")!;
-        backlog["data"]!["pendingMessages"]!.GetValue<long>().Should().Be(1, "o relay ainda não existe, então a mensagem fica pendente");
+        aggregate!["status"]!.GetValue<string>().Should().Be("Degraded");
+        var checks = aggregate["checks"]!.AsArray();
+        checks.Single(check => check!["name"]!.GetValue<string>() == "rabbitmq")!["status"]!.GetValue<string>().Should().Be("Degraded");
+        checks.Where(check => check!["name"]!.GetValue<string>() != "rabbitmq").Should().OnlyContain(check => check!["status"]!.GetValue<string>() == "Healthy");
+        var backlog = checks.Single(check => check!["name"]!.GetValue<string>() == "outbox-backlog")!;
+        backlog["data"]!["pendingMessages"]!.GetValue<long>().Should().Be(1, "o relay está desligado neste teste, então a mensagem fica pendente");
     }
 
     [Fact]

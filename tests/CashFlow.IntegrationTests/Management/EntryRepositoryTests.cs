@@ -2,6 +2,7 @@ using System.Text.Json;
 using CashFlow.Management.Application.Abstractions;
 using CashFlow.Management.Application.Contracts;
 using CashFlow.Management.Domain.Entries;
+using CashFlow.Management.Infrastructure.Outbox;
 using CashFlow.Management.Infrastructure.Persistence;
 using CashFlow.TestSupport.Postgres;
 using Dapper;
@@ -21,7 +22,7 @@ public sealed class EntryRepositoryTests(PostgresContainerFixture postgres) : IA
     public async ValueTask InitializeAsync()
     {
         _scope = await IsolationScope.CreateAsync(postgres.Server, TestContext.Current.CancellationToken);
-        _repository = new EntryRepository(_scope.ManagementDataSource);
+        _repository = new EntryRepository(_scope.ManagementDataSource, new OutboxSignal());
     }
 
     public async ValueTask DisposeAsync() => await _scope.DisposeAsync();

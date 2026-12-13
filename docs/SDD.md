@@ -115,7 +115,7 @@ flowchart LR
 | APIs | ASP.NET Core Minimal APIs, `TypedResults`, ProblemDetails, OpenAPI nativo + Swagger UI | 10 | |
 | Persistência | Npgsql + Dapper + DbUp (migrações SQL versionadas) | atuais | Sem ORM; SQL em constantes por agregado |
 | Mensageria | RabbitMQ.Client | 7.3.0 | Apache-2.0 / MPL-2.0 |
-| Broker | `rabbitmq:4-management` | 4.x | Policies via `definitions.json` |
+| Broker | `rabbitmq:4.1-management-alpine` | 4.1 | Policies via `definitions.json`; mesma imagem nos testes e no Compose |
 | Validação | FluentValidation | 12.x | Forma na borda; regra de negócio no domínio |
 | Logs | Serilog, JSON compacto, correlation id | 10.x | |
 | Métricas e traces | `System.Diagnostics.Metrics` + OpenTelemetry; exporter OTLP opcional em profile do Compose | atuais | Escopo proporcional |
@@ -375,7 +375,7 @@ Routing key e `Type` AMQP: `entry.recorded.v1`. Desserialização estrita no con
 | Camada | Escopo | Ferramentas | Observação |
 |---|---|---|---|
 | Unitário | Invariantes de `Entry` e `BalanceEntry`; casos de uso com repositórios substituídos; `FailureClassifier`; `ConsumerCircuit`; `ChannelGate`; backoff; `OutboxRelay` com publisher fake; validadores; contrato produtor→consumidor; arquitetura e convenções de arquivo | xUnit v3, FluentAssertions 7.2.2, NSubstitute, `FakeTimeProvider`, NetArchTest | Roda em todo commit |
-| Integração | Repositórios contra PostgreSQL real; relay contra broker real; consumer contra broker e banco reais; cenários T1 a T21 da proposta de mensageria | Testcontainers com as mesmas `rabbitmq.conf` e `definitions.json` do Compose; broker em porta fixa para permitir parar e religar; `IsolationScope` por teste com bancos, exchange e filas próprios | Job de CI separado |
+| Integração | Repositórios contra PostgreSQL real; relay contra broker real; consumer contra broker e banco reais; cenários T1 a T21 da proposta de mensageria | Testcontainers com as mesmas `rabbitmq.conf` e `definitions.json` do Compose; o broker é parado e religado com `rabbitmqctl stop_app`/`start_app` sem reiniciar o container, então a porta mapeada não muda; `IsolationScope` por teste com banco próprio; os testes que tocam o broker usam a topologia real (para exercitar a policy de verdade) em uma coleção serializada, com purga das filas no início de cada teste, porque parar o broker ou disparar um alarme afeta todas as conexões, não só uma fila | Job de CI separado |
 | End-to-end | Os dois serviços hospedados em processo com `WebApplicationFactory`, Worker em processo, broker e bancos em containers; cenários de negócio e de falha | TestSupport | |
 | Carga | CA-14 e matriz de D4 (réplicas × dispatch) | k6 via Docker, resultados em `harness/evidence/` e `docs/load-test-report.md` | Não afirmar sem executar |
 | Demonstração | Scripts `demo-worker-down`, `demo-broker-down`, `demo-consolidation-db-down`, `demo-management-down`, `dlq-replay` contra o Compose, com saída registrada | harness/scripts | Reproduzível pelo avaliador |
@@ -435,7 +435,8 @@ Ordem de valor para o avaliador, se o tempo apertar: 0, 1, 2, 4, 3, 5, 8, 7, 6. 
 | 0 | Concluída em 2026-12-13 | Build 0 avisos; 10 testes; CI verde |
 | 1 | Concluída em 2026-12-13 | Build 0 avisos; 77 testes unitários (invariantes P4 a P7, validadores, casos de uso, calendário P6, serialização do evento) |
 | 2 | Concluída em 2026-12-13 | Build 0 avisos; 92 unitários; 22 de integração com PostgreSQL real (CA-01, CA-02, migração concorrente, atomicidade lançamento + Outbox, health, correlation id) |
-| 3 a 8 | Pendentes | |
+| 3 | Concluída em 2026-12-13 | Build 0 avisos; 132 unitários; 41 de integração com PostgreSQL e RabbitMQ reais: policy efetiva (T21 antecipado), publisher com confirms e `mandatory`, claim com lease e `SKIP LOCKED` concorrente, T8, T11, T15, T19, reconexão após `close_all_connections` e `stop_app` |
+| 4 a 8 | Pendentes | |
 
 ---
 

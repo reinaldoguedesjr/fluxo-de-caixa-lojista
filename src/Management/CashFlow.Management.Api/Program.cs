@@ -1,3 +1,4 @@
+using CashFlow.BuildingBlocks.Messaging.RabbitMq.Connection;
 using CashFlow.Management.Api.Correlation;
 using CashFlow.Management.Api.Endpoints;
 using CashFlow.Management.Api.Errors;
@@ -7,6 +8,7 @@ using CashFlow.Management.Application.Calendar;
 using CashFlow.Management.Application.DependencyInjection;
 using CashFlow.Management.Infrastructure.DependencyInjection;
 using CashFlow.Management.Infrastructure.Health;
+using CashFlow.Management.Infrastructure.Outbox;
 using CashFlow.Management.Infrastructure.Persistence;
 using Serilog;
 using Serilog.Formatting.Compact;
@@ -25,12 +27,16 @@ try
 {
     var builder = WebApplication.CreateBuilder(args);
 
-    builder.Host.UseSerilog((context, services, configuration) => configuration
-        .ReadFrom.Configuration(context.Configuration)
-        .ReadFrom.Services(services)
-        .Enrich.FromLogContext()
-        .Enrich.WithProperty("Service", "management-api")
-        .WriteTo.Console(new CompactJsonFormatter()));
+    // preserveStaticLogger: o logger do host é próprio e descartado com ele. O estático fica como logger de bootstrap,
+    // o que permite hospedar mais de uma instância da API no mesmo processo (testes de integração em paralelo).
+    builder.Host.UseSerilog(
+        (context, services, configuration) => configuration
+            .ReadFrom.Configuration(context.Configuration)
+            .ReadFrom.Services(services)
+            .Enrich.FromLogContext()
+            .Enrich.WithProperty("Service", "management-api")
+            .WriteTo.Console(new CompactJsonFormatter()),
+        preserveStaticLogger: true);
 
     var connectionString = builder.Configuration.GetConnectionString("Management")
         ?? throw new InvalidOperationException("A connection string 'Management' não foi configurada (ConnectionStrings__Management).");
@@ -39,6 +45,11 @@ try
     builder.Services.Configure<BusinessCalendarOptions>(builder.Configuration.GetSection(BusinessCalendarOptions.SectionName));
     builder.Services.AddManagementPersistence(connectionString);
     builder.Services.Configure<OutboxBacklogOptions>(builder.Configuration.GetSection(OutboxBacklogOptions.SectionName));
+
+    // Relay da Outbox e publisher: hospedados aqui, mas a API não depende deles para responder (RNF-1).
+    builder.Services.AddManagementMessaging();
+    builder.Services.Configure<RabbitMqOptions>(builder.Configuration.GetSection(RabbitMqOptions.SectionName));
+    builder.Services.Configure<OutboxRelayOptions>(builder.Configuration.GetSection(OutboxRelayOptions.SectionName));
 
     builder.Services.AddScoped<CorrelationContext>();
     builder.Services.AddScoped<ICorrelationContext>(provider => provider.GetRequiredService<CorrelationContext>());
