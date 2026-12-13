@@ -14,13 +14,13 @@ demo() {
 
   section "Parando o RabbitMQ"
   compose stop rabbitmq
-  wait_until 30 "API de gerenciamento do broker fora" bash -c "[[ \$(curl -s -o /dev/null -w '%{http_code}' --max-time 3 '$RABBITMQ_URL/api/overview') == 000 ]]"
+  wait_until 30 "API de gerenciamento do broker fora" broker_api_is 000
 
   section "Registrando $COUNT débitos de 1.25 com o broker parado"
   post_entries "$COUNT" Debit 1.25 "$date"
   echo "gestão /health/ready: $(http_status "$MANAGEMENT_URL/health/ready") (prontidão depende só do PostgreSQL da gestão)"
   wait_until 30 "gestão Degraded com eventos pendentes" management_health_is Degraded
-  health="$(curl -s "$MANAGEMENT_URL/health")"
+  health="$(health_json "$MANAGEMENT_URL")"
   echo "gestão /health: status=$(json_string "$health" status) pendingMessages=$(json_number "$health" pendingMessages)"
   echo "Worker /health/ready: $(http_status "$WORKER_URL/health/ready") (sem broker o Worker não consome, logo não está pronto)"
 

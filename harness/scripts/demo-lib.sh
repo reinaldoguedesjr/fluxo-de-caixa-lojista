@@ -10,6 +10,9 @@ WORKER_URL="${WORKER_URL:-http://localhost:5300}"
 RABBITMQ_URL="${RABBITMQ_URL:-http://localhost:15672}"
 WORK_QUEUE="consolidation.entry-recorded"
 DEAD_LETTER_QUEUE="consolidation.entry-recorded.dlq"
+# Prazo das leituras de /health: com um banco parado, o check do PostgreSQL só desiste depois que a resolução de
+# nome do container falha (cerca de 5 s no Docker em Linux), e a resposta demora mais que isso.
+HEALTH_TIMEOUT=20
 
 # Credenciais do broker: .env se existir, senão os padrões do docker-compose.yml.
 if [[ -f "$HARNESS_ROOT/.env" ]]; then
@@ -96,23 +99,27 @@ queue_json() { curl -s --max-time 5 -u "$RABBITMQ_USER:$RABBITMQ_PASSWORD" "$RAB
 
 queue_ready() { json_number "$(queue_json "$1")" messages_ready; }
 
+broker_api_is() { [[ "$(http_status "$RABBITMQ_URL/api/overview")" == "$1" ]]; }
+
 queue_ready_is() { [[ "$(queue_ready "$1")" == "$2" ]]; }
 
-worker_state() { json_string "$(curl -s --max-time 5 "$WORKER_URL/health")" state; }
+health_json() { curl -s --max-time "$HEALTH_TIMEOUT" "$1/health"; }
+
+worker_state() { json_string "$(health_json "$WORKER_URL")" state; }
 
 # O check "consumer" do Worker em uma linha (estado, motivo e contadores), a partir do JSON indentado do /health.
 consumer_summary() {
-  curl -s --max-time 5 "$WORKER_URL/health" | tr -d '\n\r' | sed 's/[[:space:]]\{1,\}/ /g' \
+  health_json "$WORKER_URL" | tr -d '\n\r' | sed 's/[[:space:]]\{1,\}/ /g' \
     | grep -o '"name": "consumer".*"channelFailures": [0-9]*' | head -1 || true
 }
 
 worker_state_is() { [[ "$(worker_state)" == "$1" ]]; }
 
-management_health_status() { json_string "$(curl -s --max-time 5 "$MANAGEMENT_URL/health")" status; }
+management_health_status() { json_string "$(health_json "$MANAGEMENT_URL")" status; }
 
 management_health_is() { [[ "$(management_health_status)" == "$1" ]]; }
 
-outbox_pending() { json_number "$(curl -s --max-time 5 "$MANAGEMENT_URL/health")" pendingMessages; }
+outbox_pending() { json_number "$(health_json "$MANAGEMENT_URL")" pendingMessages; }
 
 compose() { (cd "$HARNESS_ROOT" && docker compose "$@"); }
 

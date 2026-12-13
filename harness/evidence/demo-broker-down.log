@@ -1,12 +1,12 @@
 # demo-broker-down
-# data (UTC): 2026-12-13T14:24:08Z
-# commit: 28a46b8
+# data (UTC): 2026-12-13T14:34:09Z
+# commit: 9dee971
 # comando: demo
 
 ok: gestão pronta em 0s
 ok: API de consolidação pronta em 0s
 ok: Worker pronto (consumindo) em 1s
-saldo do dia 2026-12-12 antes: {"date":"2026-12-12","totalCredits":1160.00,"totalDebits":325.00,"netAmount":835.00,"closingBalance":835.00,"entriesCount":82,"consolidatedAt":"2026-12-13T14:24:05.887213+00:00"}
+saldo do dia 2026-12-12 antes: {"date":"2026-12-12","totalCredits":3301.00,"totalDebits":950.00,"netAmount":2351.00,"closingBalance":2351.00,"entriesCount":149,"consolidatedAt":"2026-12-13T14:34:03.053677+00:00"}
 
 == Parando o RabbitMQ
  Container cashflow-rabbitmq-1  Stopping
@@ -16,19 +16,19 @@ ok: API de gerenciamento do broker fora em 0s
 == Registrando 20 débitos de 1.25 com o broker parado
 lançamentos aceitos: 20 de 20
 gestão /health/ready: 200 (prontidão depende só do PostgreSQL da gestão)
-ok: gestão Degraded com eventos pendentes em 4s
+ok: gestão Degraded com eventos pendentes em 5s
 gestão /health: status=Degraded pendingMessages=20
 Worker /health/ready: 503 (sem broker o Worker não consome, logo não está pronto)
 
 == Religando o RabbitMQ
  Container cashflow-rabbitmq-1  Starting
  Container cashflow-rabbitmq-1  Started
-ok: gestão saudável de novo em 13s
+ok: gestão saudável de novo em 15s
 Outbox pendente: 0
-ok: 20 lançamentos a mais no saldo em 9s
+ok: 20 lançamentos a mais no saldo em 10s
 ok: Worker pronto em 0s
-saldo do dia depois: {"date":"2026-12-12","totalCredits":1160.00,"totalDebits":350.00,"netAmount":810.00,"closingBalance":810.00,"entriesCount":102,"consolidatedAt":"2026-12-13T14:24:46.527075+00:00"}
-ok: fila de trabalho vazia em 6s
+saldo do dia depois: {"date":"2026-12-12","totalCredits":3301.00,"totalDebits":975.00,"netAmount":2326.00,"closingBalance":2326.00,"entriesCount":169,"consolidatedAt":"2026-12-13T14:34:51.024349+00:00"}
+ok: fila de trabalho vazia em 8s
 DLQ: 0
 
 DEMO OK: 20 lançamentos aceitos com o broker parado, publicados e consolidados ao religar

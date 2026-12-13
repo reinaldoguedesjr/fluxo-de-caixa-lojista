@@ -42,11 +42,13 @@ function Get-HttpStatus([string]$Url) {
     catch { if ($_.Exception.Response) { return [int]$_.Exception.Response.StatusCode } else { return 0 } }
 }
 
+# Prazo de 20 s: com um banco parado, o check do PostgreSQL em /health só desiste depois que a resolução de nome do
+# container falha (cerca de 5 s no Docker em Linux).
 function Get-Json([string]$Url, [string]$User, [string]$Password) {
     try {
         $headers = @{}
         if ($User) { $headers['Authorization'] = 'Basic ' + [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes("$User`:$Password")) }
-        return (Invoke-WebRequest -Uri $Url -UseBasicParsing -TimeoutSec 5 -Headers $headers).Content | ConvertFrom-Json
+        return (Invoke-WebRequest -Uri $Url -UseBasicParsing -TimeoutSec 20 -Headers $headers).Content | ConvertFrom-Json
     } catch {
         if ($_.Exception.Response) { try { $reader = New-Object IO.StreamReader($_.Exception.Response.GetResponseStream()); return $reader.ReadToEnd() | ConvertFrom-Json } catch { } }
         return $null

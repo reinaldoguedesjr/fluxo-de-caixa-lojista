@@ -22,7 +22,7 @@ demo() {
   post_entries "$COUNT" Credit 3.00 "$date"
   echo "gestão /health/ready: $(http_status "$MANAGEMENT_URL/health/ready")"
   wait_until 60 "Worker em pausa (Paused)" worker_state_is Paused
-  health="$(curl -s "$WORKER_URL/health")"
+  health="$(health_json "$WORKER_URL")"
   echo "Worker /health/ready: $(http_status "$WORKER_URL/health/ready"); estado=$(json_string "$health" state); motivo=$(json_string "$health" pauseReason)"
   wait_until 60 "$COUNT mensagens devolvidas à fila, prontas" queue_ready_is "$WORK_QUEUE" "$((ready_before + COUNT))"
   echo "DLQ: $(queue_ready "$DEAD_LETTER_QUEUE") (banco fora nunca gera DLQ)"
