@@ -121,7 +121,15 @@ management_health_is() { [[ "$(management_health_status)" == "$1" ]]; }
 
 outbox_pending() { json_number "$(health_json "$MANAGEMENT_URL")" pendingMessages; }
 
-compose() { (cd "$HARNESS_ROOT" && docker compose "$@"); }
+# Sempre com o mesmo conjunto de arquivos: se o dashboard de observabilidade está de pé (ou foi pedido), a
+# sobreposição entra em toda chamada, senão um `compose up` recriaria os hosts sem as variáveis do OTLP.
+compose() {
+  local files=(-f docker-compose.yml)
+  if [[ "${CASHFLOW_OBSERVABILITY:-}" == "1" ]] || docker ps --format '{{.Names}}' 2>/dev/null | grep -q '^cashflow-aspire-dashboard-1$'; then
+    files+=(-f docker-compose.observability.yml)
+  fi
+  (cd "$HARNESS_ROOT" && docker compose "${files[@]}" "$@")
+}
 
 # Garante o ambiente inteiro de pé (religa o que uma demonstração anterior tenha deixado parado) e espera as três
 # sondas em 200. O `--wait` do Compose desiste assim que vê um container "unhealthy", e o Worker fica assim enquanto

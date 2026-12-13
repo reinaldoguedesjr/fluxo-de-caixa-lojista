@@ -28,4 +28,7 @@ internal static partial class OutboxRelayLog
 
     [LoggerMessage(EventId = 4008, Level = LogLevel.Information, Message = "Relay da Outbox encerrado.")]
     public static partial void Stopped(ILogger logger);
+
+    [LoggerMessage(EventId = 4009, Level = LogLevel.Warning, Message = "Não foi possível medir o backlog da Outbox; nova amostra em {DelaySeconds:F0} s.")]
+    public static partial void BacklogSampleFailed(ILogger logger, Exception exception, double delaySeconds);
 }

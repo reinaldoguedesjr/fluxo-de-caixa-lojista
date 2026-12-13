@@ -52,4 +52,15 @@ public sealed class OutboxStore(NpgsqlDataSource dataSource) : IOutboxStore
         await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
         await connection.ExecuteAsync(new CommandDefinition(OutboxSql.Release, new { Ids = ids.ToArray() }, cancellationToken: cancellationToken));
     }
+
+    public async Task<OutboxBacklog> GetBacklogAsync(CancellationToken cancellationToken)
+    {
+        await using var connection = await dataSource.OpenConnectionAsync(cancellationToken);
+        var (pending, oldestCreatedAt) = await connection.QuerySingleAsync<(long Pending, DateTime? OldestCreatedAt)>(
+            new CommandDefinition(OutboxSql.Backlog, cancellationToken: cancellationToken));
+
+        return new OutboxBacklog(
+            pending,
+            oldestCreatedAt.HasValue ? new DateTimeOffset(DateTime.SpecifyKind(oldestCreatedAt.Value, DateTimeKind.Utc)) : null);
+    }
 }

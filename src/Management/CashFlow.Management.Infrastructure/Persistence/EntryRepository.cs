@@ -1,8 +1,10 @@
+using System.Diagnostics;
 using System.Text;
 using System.Text.Json;
 using CashFlow.Management.Application.Abstractions;
 using CashFlow.Management.Application.Contracts;
 using CashFlow.Management.Domain.Entries;
+using CashFlow.Management.Infrastructure.Diagnostics;
 using CashFlow.Management.Infrastructure.Outbox;
 using Dapper;
 using Npgsql;
@@ -11,9 +13,10 @@ namespace CashFlow.Management.Infrastructure.Persistence;
 
 /// <summary>
 /// Persistência de lançamentos com Dapper. <see cref="AddAsync"/> grava o lançamento e o evento na Outbox dentro da
-/// mesma transação: ou os dois existem, ou nenhum (ADR-0004). Depois do commit, acorda o relay deste processo.
+/// mesma transação: ou os dois existem, ou nenhum (ADR-0004). O <c>traceparent</c> da requisição vai junto, para o span
+/// de publicação e o de consumo caírem no mesmo trace (ADR-0013). Depois do commit, acorda o relay deste processo.
 /// </summary>
-public sealed class EntryRepository(NpgsqlDataSource dataSource, OutboxSignal outboxSignal) : IEntryRepository
+public sealed class EntryRepository(NpgsqlDataSource dataSource, OutboxSignal outboxSignal, ManagementMetrics metrics) : IEntryRepository
 {
     public async Task AddAsync(Entry entry, EntryRecordedV1 integrationEvent, string? correlationId, CancellationToken cancellationToken)
     {
@@ -46,11 +49,13 @@ public sealed class EntryRepository(NpgsqlDataSource dataSource, OutboxSignal ou
                 Payload = JsonSerializer.Serialize(integrationEvent, EventSerializerOptions.Default),
                 CorrelationId = correlationId,
                 integrationEvent.OccurredAt,
+                TraceParent = Activity.Current?.Id,
             },
             transaction,
             cancellationToken: cancellationToken));
 
         await transaction.CommitAsync(cancellationToken);
+        metrics.EntryRecorded(entry.Type.ToString());
         outboxSignal.Notify();
     }
 

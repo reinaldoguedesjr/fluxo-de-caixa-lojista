@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 using System.Net.Sockets;
 using System.Text;
@@ -17,7 +18,8 @@ namespace CashFlow.Management.Infrastructure.Messaging;
 /// <summary>
 /// Publica mensagens da Outbox com publisher confirms rastreados e <c>mandatory</c> (proposta §3): o método só retorna
 /// quando o broker aceitou a mensagem em fila. Um canal por publisher, protegido por <see cref="ChannelGate"/>, e
-/// timeout por publicação porque um broker em alarme bloqueia sem erro (§3.2). O canal é recriado sob demanda.
+/// timeout por publicação porque um broker em alarme bloqueia sem erro (§3.2). O canal é recriado sob demanda. Cada
+/// publicação abre um span filho do trace da requisição de origem e propaga o <c>traceparent</c> no cabeçalho AMQP (ADR-0013).
 /// </summary>
 public sealed class RabbitMqEventPublisher(
     RabbitMqConnection connection,
@@ -44,6 +46,7 @@ public sealed class RabbitMqEventPublisher(
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(publishTimeout);
 
+        using var activity = StartPublishActivity(message);
         try
         {
             await _gate.RunAsync(async token =>
@@ -54,7 +57,7 @@ public sealed class RabbitMqEventPublisher(
                     CashFlowTopology.EventsExchange,
                     message.MessageType,
                     mandatory: true,
-                    BuildProperties(message),
+                    BuildProperties(message, activity?.Id ?? message.TraceParent),
                     Encoding.UTF8.GetBytes(message.Payload),
                     token);
                 metrics.ConfirmLatency(timeProvider.GetElapsedTime(started).TotalMilliseconds);
@@ -65,16 +68,19 @@ public sealed class RabbitMqEventPublisher(
         catch (PublishException exception) when (exception.IsReturn)
         {
             metrics.PublishFailed("unroutable");
+            activity?.SetStatus(ActivityStatusCode.Error, "unroutable");
             throw new OutboxPublishException(PublishFailureKind.Unroutable, $"Nenhuma fila ligada à routing key '{message.MessageType}'.", exception);
         }
         catch (PublishException exception)
         {
             metrics.PublishFailed("rejected");
+            activity?.SetStatus(ActivityStatusCode.Error, "rejected");
             throw new OutboxPublishException(PublishFailureKind.Rejected, "O broker recusou a mensagem (nack): fila cheia ou falha interna.", exception);
         }
         catch (OperationCanceledException exception) when (!cancellationToken.IsCancellationRequested)
         {
             metrics.PublishFailed("timeout");
+            activity?.SetStatus(ActivityStatusCode.Error, "timeout");
             if (connection.IsBlocked)
             {
                 // Bloqueio confirmado pelo broker: a conexão fica viva para receber o connection.unblocked, e o relay
@@ -97,6 +103,7 @@ public sealed class RabbitMqEventPublisher(
         catch (Exception exception) when (IsUnavailable(exception))
         {
             metrics.PublishFailed("unavailable");
+            activity?.SetStatus(ActivityStatusCode.Error, "unavailable");
             _channel = null;
             throw new OutboxPublishException(PublishFailureKind.Unavailable, "Broker indisponível ou conexão perdida.", exception);
         }
@@ -166,7 +173,32 @@ public sealed class RabbitMqEventPublisher(
         return Task.CompletedTask;
     }
 
-    private BasicProperties BuildProperties(OutboxMessage message)
+    /// <summary>
+    /// Span de produção, filho do trace da requisição que gravou o lançamento quando ela trazia um; o relay roda fora
+    /// de qualquer requisição, então sem o <c>traceparent</c> guardado o span seria uma raiz solta.
+    /// </summary>
+    private static Activity? StartPublishActivity(OutboxMessage message)
+    {
+        var activity = MessagingActivitySource.Instance.StartActivity(
+            $"{CashFlowTopology.EventsExchange} publish",
+            ActivityKind.Producer,
+            parentId: message.TraceParent);
+        if (activity is null)
+        {
+            return null;
+        }
+
+        activity.SetTag("messaging.system", "rabbitmq");
+        activity.SetTag("messaging.operation.type", "publish");
+        activity.SetTag("messaging.destination.name", CashFlowTopology.EventsExchange);
+        activity.SetTag("messaging.rabbitmq.destination.routing_key", message.MessageType);
+        activity.SetTag("messaging.message.id", message.MessageId.ToString());
+        activity.SetTag("messaging.message.conversation_id", message.CorrelationId);
+        activity.SetTag("cashflow.outbox.attempt", message.Attempts);
+        return activity;
+    }
+
+    private BasicProperties BuildProperties(OutboxMessage message, string? traceParent)
     {
         var properties = new BasicProperties
         {
@@ -184,6 +216,7 @@ public sealed class RabbitMqEventPublisher(
             properties.CorrelationId = message.CorrelationId;
         }
 
+        AmqpHeaders.SetTraceParent(properties, traceParent);
         return properties;
     }
 

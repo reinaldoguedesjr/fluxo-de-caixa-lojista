@@ -1,0 +1,40 @@
+# Sobreposição opcional ao docker-compose.yml: um Aspire Dashboard recebe métricas, traces e logs dos três hosts por
+# OTLP. Só liga o que já existe nos hosts (OpenTelemetry sempre instrumentado; exportação quando o endpoint existe).
+#
+#   docker compose -f docker-compose.yml -f docker-compose.observability.yml up --build --wait
+#   ./harness/scripts/compose-up.sh --observability
+#
+# Interface em http://localhost:18888, sem autenticação: é um painel de desenvolvimento, nunca exposto fora da máquina.
+
+services:
+  aspire-dashboard:
+    image: mcr.microsoft.com/dotnet/aspire-dashboard:9.5
+    environment:
+      DOTNET_DASHBOARD_UNSECURED_ALLOW_ANONYMOUS: "true"
+    ports:
+      - "18888:18888"
+    restart: unless-stopped
+
+  management-api:
+    environment:
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://aspire-dashboard:18889
+      OTEL_EXPORTER_OTLP_PROTOCOL: grpc
+    depends_on:
+      aspire-dashboard:
+        condition: service_started
+
+  consolidation-worker:
+    environment:
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://aspire-dashboard:18889
+      OTEL_EXPORTER_OTLP_PROTOCOL: grpc
+    depends_on:
+      aspire-dashboard:
+        condition: service_started
+
+  consolidation-api:
+    environment:
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://aspire-dashboard:18889
+      OTEL_EXPORTER_OTLP_PROTOCOL: grpc
+    depends_on:
+      aspire-dashboard:
+        condition: service_started

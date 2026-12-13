@@ -3,6 +3,7 @@ using CashFlow.BuildingBlocks.Messaging.RabbitMq.Diagnostics;
 using CashFlow.BuildingBlocks.Persistence.Postgres.Health;
 using CashFlow.BuildingBlocks.Persistence.Postgres.Migrations;
 using CashFlow.Management.Application.Abstractions;
+using CashFlow.Management.Infrastructure.Diagnostics;
 using CashFlow.Management.Infrastructure.Health;
 using CashFlow.Management.Infrastructure.Messaging;
 using CashFlow.Management.Infrastructure.Outbox;
@@ -29,9 +30,15 @@ public static class ManagementInfrastructureServiceCollectionExtensions
         services.AddSingleton(_ => new NpgsqlDataSourceBuilder(connectionString).Build());
         services.AddSingleton(provider => new DatabaseMigrator(connectionString, ManagementMigrations.Target, provider.GetRequiredService<ILogger<DatabaseMigrator>>()));
         services.TryAddSingleton<OutboxSignal>();
+        services.TryAddSingleton<ManagementMetrics>();
         services.AddScoped<IEntryRepository, EntryRepository>();
 
-        services.AddOptions<OutboxBacklogOptions>();
+        // A Outbox é persistência: o relay (mensageria) a lê, e o health check e os gauges medem seu atraso.
+        services.TryAddSingleton<IOutboxStore, OutboxStore>();
+        services.TryAddSingleton<OutboxBacklogSnapshot>();
+        services.AddOptions<OutboxBacklogOptions>()
+            .Validate(options => options.SampleInterval > TimeSpan.Zero, "Configuração 'Health:Outbox' inválida: SampleInterval precisa ser positivo.")
+            .ValidateOnStart();
         services.AddHealthChecks()
             .Add(new HealthCheckRegistration(
                 "postgres",
@@ -43,7 +50,7 @@ public static class ManagementInfrastructureServiceCollectionExtensions
         return services;
     }
 
-    /// <summary>Conexão com o RabbitMQ, publisher com confirms e relay da Outbox como serviço hospedado.</summary>
+    /// <summary>Conexão com o RabbitMQ, publisher com confirms, relay da Outbox como serviço hospedado e gauges da Outbox.</summary>
     public static IServiceCollection AddManagementMessaging(this IServiceCollection services)
     {
         services.TryAddSingleton(TimeProvider.System);
@@ -58,7 +65,10 @@ public static class ManagementInfrastructureServiceCollectionExtensions
         services.TryAddSingleton<RabbitMqConnection>();
         services.TryAddSingleton<OutboxSignal>();
         services.AddSingleton<OutboxRelayStatus>();
-        services.AddSingleton<IOutboxStore, OutboxStore>();
+        services.TryAddSingleton<IOutboxStore, OutboxStore>();
+        services.TryAddSingleton<OutboxBacklogSnapshot>();
+        services.AddSingleton<OutboxMetrics>();
+        services.AddHostedService<OutboxBacklogSampler>();
         services.AddSingleton<RabbitMqEventPublisher>();
         services.AddSingleton<IOutboxPublisher>(provider => provider.GetRequiredService<RabbitMqEventPublisher>());
         services.AddSingleton<OutboxRelay>();

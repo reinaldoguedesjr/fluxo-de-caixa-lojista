@@ -10,14 +10,15 @@ O CI (`.github/workflows/ci.yml`) roda os mesmos comandos. O que passa localment
 | `test-unit.sh` / `test-unit.ps1` | Testes unitários, de arquitetura e de contrato | Não |
 | `test-integration.sh` / `test-integration.ps1` | Duas suítes, em sequência: integração (`test-integration.log`) e ponta a ponta (`test-e2e.log`), ambas com Testcontainers (PostgreSQL e RabbitMQ reais) | Sim |
 | `rabbitmq-hash-password.sh` / `rabbitmq-hash-password.ps1` | Gera o `password_hash` (SHA-256 com salt) de um usuário para `deploy/rabbitmq/definitions.json`; não grava evidência | Não |
-| `compose-up.sh` / `compose-up.ps1` | `docker compose up --build --wait`: constrói as três imagens e só retorna com os seis serviços saudáveis | Sim |
+| `compose-up.sh` / `compose-up.ps1` | `docker compose up --build --wait`: constrói as três imagens e só retorna com os seis serviços saudáveis; com `--observability` (`-Observability`) inclui `docker-compose.observability.yml`, que sobe o Aspire Dashboard em `localhost:18888` e aponta os hosts para ele | Sim |
 | `compose-down.sh` / `compose-down.ps1` | `docker compose down -v`: derruba tudo e apaga os volumes; não grava evidência | Sim |
 | `smoke.sh` / `smoke.ps1` | Sobre o ambiente do Compose: três sondas em `200`, policy efetiva na fila, um crédito e um débito consolidados, DLQ vazia | Sim |
 | `demo-worker-down.sh` / `.ps1` | Para o Worker, registra 20 lançamentos, mostra a fila acumulando, religa e espera os 20 no saldo | Sim |
 | `demo-broker-down.sh` / `.ps1` | Para o RabbitMQ, registra 20 lançamentos com a gestão em `Degraded`, religa e espera a Outbox esvaziar e os 20 no saldo | Sim |
 | `demo-consolidation-db-down.sh` / `.ps1` | Para o PostgreSQL da consolidação, registra 20 lançamentos, mostra o Worker em `Paused` com `/health/ready` em `503`, religa e espera a retomada automática | Sim |
 | `demo-management-down.sh` / `.ps1` | Para a API de gestão, mostra consulta de saldo e Worker prontos, religa e registra um lançamento | Sim |
+| `audit-packages.sh` / `audit-packages.ps1` | `dotnet list package --vulnerable --include-transitive` na solução inteira; falha se o relatório JSON contiver vulnerabilidades. Roda no job de build do CI | Não |
 
-As demonstrações exigem o ambiente de pé (`compose-up`) e começam religando qualquer serviço que a anterior tenha deixado parado, então podem rodar em qualquer ordem. As funções comuns (sondas, POST de lançamentos, leitura do saldo e da fila, espera com prazo) ficam em `demo-lib.sh` e `demo-lib.ps1`.
+As demonstrações exigem o ambiente de pé (`compose-up`) e começam religando qualquer serviço que a anterior tenha deixado parado, então podem rodar em qualquer ordem. Com o dashboard de observabilidade de pé, `smoke` e `demo-*` detectam o container `cashflow-aspire-dashboard-1` e incluem a sobreposição em toda chamada ao Compose, para que um religamento não recrie os hosts sem as variáveis do OTLP. As funções comuns (sondas, POST de lançamentos, leitura do saldo e da fila, espera com prazo) ficam em `demo-lib.sh` e `demo-lib.ps1`.
 
 Scripts previstos nas próximas etapas: `dlq-replay`, `load`.

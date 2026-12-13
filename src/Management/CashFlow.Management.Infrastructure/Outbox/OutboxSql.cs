@@ -28,7 +28,16 @@ internal static class OutboxSql
                   m.payload::text  AS Payload,
                   m.correlation_id AS CorrelationId,
                   m.occurred_at    AS OccurredAt,
-                  m.attempts       AS Attempts;
+                  m.attempts       AS Attempts,
+                  m.trace_parent   AS TraceParent;
+        """;
+
+    /// <summary>Usa o índice parcial das pendentes; roda a cada amostra e a cada /health.</summary>
+    public const string Backlog = """
+        SELECT count(*)        AS Pending,
+               min(created_at) AS OldestCreatedAt
+          FROM management.outbox_messages
+         WHERE published_at IS NULL;
         """;
 
     public const string MarkPublished = """

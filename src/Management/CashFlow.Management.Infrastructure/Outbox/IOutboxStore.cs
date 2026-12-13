@@ -16,4 +16,7 @@ public interface IOutboxStore
 
     /// <summary>Devolve ao estado pendente linhas reivindicadas mas não tentadas, quando o lote é interrompido.</summary>
     Task ReleaseAsync(IReadOnlyCollection<long> ids, CancellationToken cancellationToken);
+
+    /// <summary>Quantas mensagens aguardam publicação e desde quando a mais antiga espera.</summary>
+    Task<OutboxBacklog> GetBacklogAsync(CancellationToken cancellationToken);
 }

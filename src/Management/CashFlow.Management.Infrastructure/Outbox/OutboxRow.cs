@@ -8,8 +8,9 @@ internal sealed record OutboxRow(
     string Payload,
     string? CorrelationId,
     DateTime OccurredAt,
-    int Attempts)
+    int Attempts,
+    string? TraceParent)
 {
     public OutboxMessage ToMessage() =>
-        new(Id, MessageId, MessageType, Payload, CorrelationId, new DateTimeOffset(DateTime.SpecifyKind(OccurredAt, DateTimeKind.Utc)), Attempts);
+        new(Id, MessageId, MessageType, Payload, CorrelationId, new DateTimeOffset(DateTime.SpecifyKind(OccurredAt, DateTimeKind.Utc)), Attempts, TraceParent);
 }

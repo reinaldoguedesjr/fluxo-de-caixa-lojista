@@ -2,6 +2,7 @@ using CashFlow.BuildingBlocks.Hosting.Correlation;
 using CashFlow.BuildingBlocks.Hosting.DependencyInjection;
 using CashFlow.BuildingBlocks.Hosting.Health;
 using CashFlow.BuildingBlocks.Hosting.Logging;
+using CashFlow.BuildingBlocks.Hosting.Observability;
 using CashFlow.BuildingBlocks.Persistence.Postgres.Migrations;
 using CashFlow.Consolidation.Api.Endpoints;
 using CashFlow.Consolidation.Application.DependencyInjection;
@@ -19,7 +20,8 @@ Log.Logger = CashFlowSerilog.CreateBootstrapLogger();
 try
 {
     var builder = WebApplication.CreateBuilder(args);
-    builder.Host.UseCashFlowSerilog("consolidation-api");
+    builder.UseCashFlowSerilog("consolidation-api");
+    builder.AddCashFlowOpenTelemetry("consolidation-api");
 
     var connectionString = builder.Configuration.GetConnectionString("Consolidation")
         ?? throw new InvalidOperationException("A connection string 'Consolidation' não foi configurada (ConnectionStrings__Consolidation).");
@@ -28,6 +30,9 @@ try
     builder.Services.AddConsolidationPersistence(connectionString);
     builder.Services.AddCashFlowApiDefaults();
     builder.Services.AddOpenApi();
+
+    // Todo health check responde em até 2 s; estourado o prazo, reporta Unhealthy em vez de travar a sonda.
+    builder.Services.AddCashFlowHealthCheckTimeout();
 
     var app = builder.Build();
 

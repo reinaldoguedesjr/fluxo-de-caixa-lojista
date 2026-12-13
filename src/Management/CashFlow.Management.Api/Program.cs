@@ -2,6 +2,7 @@ using CashFlow.BuildingBlocks.Hosting.Correlation;
 using CashFlow.BuildingBlocks.Hosting.DependencyInjection;
 using CashFlow.BuildingBlocks.Hosting.Health;
 using CashFlow.BuildingBlocks.Hosting.Logging;
+using CashFlow.BuildingBlocks.Hosting.Observability;
 using CashFlow.BuildingBlocks.Messaging.RabbitMq.Connection;
 using CashFlow.BuildingBlocks.Persistence.Postgres.Migrations;
 using CashFlow.Management.Api.Correlation;
@@ -26,7 +27,8 @@ Log.Logger = CashFlowSerilog.CreateBootstrapLogger();
 try
 {
     var builder = WebApplication.CreateBuilder(args);
-    builder.Host.UseCashFlowSerilog("management-api");
+    builder.UseCashFlowSerilog("management-api");
+    builder.AddCashFlowOpenTelemetry("management-api");
 
     var connectionString = builder.Configuration.GetConnectionString("Management")
         ?? throw new InvalidOperationException("A connection string 'Management' não foi configurada (ConnectionStrings__Management).");
@@ -46,6 +48,9 @@ try
     builder.Services.AddCashFlowApiDefaults();
     builder.Services.AddScoped<ICorrelationContext, CorrelationContextAdapter>();
     builder.Services.AddOpenApi();
+
+    // Todo health check responde em até 2 s; estourado o prazo, reporta Unhealthy em vez de travar a sonda.
+    builder.Services.AddCashFlowHealthCheckTimeout();
 
     var app = builder.Build();
 

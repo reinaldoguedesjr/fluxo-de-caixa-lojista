@@ -74,6 +74,13 @@ internal sealed class FakeOutboxStore : IOutboxStore
         return Task.CompletedTask;
     }
 
+    public Task<OutboxBacklog> GetBacklogAsync(CancellationToken cancellationToken)
+    {
+        Calls.Add("backlog");
+        var pending = _rows.Where(row => row.PublishedAt is null).ToList();
+        return Task.FromResult(new OutboxBacklog(pending.Count, pending.Count == 0 ? null : pending.Min(row => row.OccurredAt)));
+    }
+
     private Row Find(long id) => _rows.Single(row => row.Id == id);
 
     internal sealed class Row(long id, Guid messageId, string messageType, string payload, string? correlationId, DateTimeOffset occurredAt)

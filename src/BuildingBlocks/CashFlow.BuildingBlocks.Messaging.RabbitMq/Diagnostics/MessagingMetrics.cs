@@ -21,6 +21,7 @@ public sealed class MessagingMetrics : IDisposable
     private readonly Counter<long> _consumed;
     private readonly Counter<long> _handlerRetries;
     private readonly Counter<long> _consumerPauses;
+    private readonly Counter<long> _deadLettered;
     private readonly Histogram<double> _handleLatency;
 
     public MessagingMetrics()
@@ -28,6 +29,7 @@ public sealed class MessagingMetrics : IDisposable
         _consumed = _meter.CreateCounter<long>("cashflow.messaging.consumed", "{message}", "Entregas com desfecho, por desfecho: applied, duplicate, poison, requeued.");
         _handlerRetries = _meter.CreateCounter<long>("cashflow.messaging.handler_retries", "{retry}", "Novas tentativas em processo após falha transitória.");
         _consumerPauses = _meter.CreateCounter<long>("cashflow.messaging.consumer_pauses", "{pause}", "Pausas do consumidor por infraestrutura indisponível.");
+        _deadLettered = _meter.CreateCounter<long>("cashflow.messaging.dead_lettered", "{message}", "Mensagens enviadas à DLQ pelo consumidor, por motivo.");
         _handleLatency = _meter.CreateHistogram<double>("cashflow.messaging.handle_latency", "ms", "Tempo do recebimento ao ack ou nack.");
         _published = _meter.CreateCounter<long>("cashflow.messaging.published", "{message}", "Mensagens confirmadas pelo broker.");
         _publishFailures = _meter.CreateCounter<long>("cashflow.messaging.publish_failures", "{message}", "Publicações que falharam, por motivo.");
@@ -57,6 +59,8 @@ public sealed class MessagingMetrics : IDisposable
     public void HandlerRetried() => _handlerRetries.Add(1);
 
     public void ConsumerPaused(string reason) => _consumerPauses.Add(1, new KeyValuePair<string, object?>("reason", reason));
+
+    public void DeadLettered(string reason) => _deadLettered.Add(1, new KeyValuePair<string, object?>("reason", reason));
 
     public void HandleLatency(double milliseconds) => _handleLatency.Record(milliseconds);
 

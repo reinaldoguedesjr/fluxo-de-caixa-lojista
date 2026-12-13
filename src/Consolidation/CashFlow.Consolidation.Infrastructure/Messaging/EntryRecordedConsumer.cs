@@ -1,9 +1,11 @@
+using System.Diagnostics;
 using CashFlow.BuildingBlocks.Messaging.RabbitMq.Connection;
 using CashFlow.BuildingBlocks.Messaging.RabbitMq.Diagnostics;
 using CashFlow.BuildingBlocks.Messaging.RabbitMq.Resilience;
 using CashFlow.BuildingBlocks.Messaging.RabbitMq.Topology;
 using CashFlow.Consolidation.Application.Consolidation;
 using CashFlow.Consolidation.Application.Contracts;
+using CashFlow.Consolidation.Infrastructure.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -51,11 +53,14 @@ public sealed class EntryRecordedConsumer : BackgroundService
         IInfrastructureProbe probe,
         ConsumerStatus status,
         MessagingMetrics metrics,
+        ConsolidationMetrics consolidationMetrics,
         TimeProvider timeProvider,
         ILogger<EntryRecordedConsumer> logger)
     {
         ArgumentNullException.ThrowIfNull(rabbitOptions);
         ArgumentNullException.ThrowIfNull(options);
+        // Recebido só para existir desde a subida: os gauges do consumidor nascem com ele.
+        ArgumentNullException.ThrowIfNull(consolidationMetrics);
 
         _connection = connection;
         _rabbitOptions = rabbitOptions.Value;
@@ -240,6 +245,10 @@ public sealed class EntryRecordedConsumer : BackgroundService
             return;
         }
 
+        // Span de consumo ligado ao trace da requisição que gerou o evento (ADR-0013); os comandos ao banco e as linhas
+        // de log do handler ficam debaixo dele.
+        using var activity = StartProcessActivity(args);
+
         DeliveryOutcome outcome;
         string? tripReason = null;
         try
@@ -273,11 +282,14 @@ public sealed class EntryRecordedConsumer : BackgroundService
         catch (Exception exception)
         {
             var kind = FailureClassifier.Classify(exception);
+            activity?.SetStatus(ActivityStatusCode.Error, exception.Message);
+            activity?.SetTag("cashflow.failure_kind", kind.ToString());
             if (kind == FailureKind.Poison)
             {
                 ConsumerLog.Poison(_logger, exception, messageId, exception.Message);
                 _status.RecordPoison();
                 _metrics.Consumed("poison");
+                _metrics.DeadLettered("poison");
                 outcome = DeliveryOutcome.NackToDeadLetter;
             }
             else
@@ -292,6 +304,8 @@ public sealed class EntryRecordedConsumer : BackgroundService
             }
         }
 
+        activity?.SetTag("messaging.rabbitmq.delivery_outcome", outcome.ToString());
+
         await SettleAsync(channel, args.DeliveryTag, outcome, cancellationToken);
         _metrics.HandleLatency(_timeProvider.GetElapsedTime(started).TotalMilliseconds);
 
@@ -300,6 +314,29 @@ public sealed class EntryRecordedConsumer : BackgroundService
             SetState(ConsumerState.Pausing, tripReason);
             Signal();
         }
+    }
+
+    private static Activity? StartProcessActivity(BasicDeliverEventArgs args)
+    {
+        var properties = args.BasicProperties;
+        var activity = MessagingActivitySource.Instance.StartActivity(
+            $"{CashFlowTopology.EntryRecordedQueue} process",
+            ActivityKind.Consumer,
+            parentId: AmqpHeaders.GetTraceParent(properties));
+        if (activity is null)
+        {
+            return null;
+        }
+
+        activity.SetTag("messaging.system", "rabbitmq");
+        activity.SetTag("messaging.operation.type", "process");
+        activity.SetTag("messaging.destination.name", CashFlowTopology.EntryRecordedQueue);
+        activity.SetTag("messaging.rabbitmq.destination.routing_key", args.RoutingKey);
+        activity.SetTag("messaging.message.id", properties.MessageId);
+        activity.SetTag("messaging.message.conversation_id", properties.CorrelationId);
+        activity.SetTag("messaging.rabbitmq.message.delivery_count", DeliveryCount(args));
+        activity.SetTag("messaging.rabbitmq.message.redelivered", args.Redelivered);
+        return activity;
     }
 
     private async Task<ConsolidationOutcome> ConsolidateWithRetryAsync(EntryRecordedV1 integrationEvent, string? messageId, CancellationToken cancellationToken)

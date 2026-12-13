@@ -30,6 +30,9 @@ jobs:
       - name: Testes unitários e de arquitetura
         run: dotnet test tests/CashFlow.UnitTests -c Release --no-build --nologo
 
+      - name: Auditoria de dependências (falha com vulnerabilidade conhecida)
+        run: ./harness/scripts/audit-packages.sh
+
   testes-de-integracao:
     name: Testes de integração (Docker)
     runs-on: ubuntu-latest

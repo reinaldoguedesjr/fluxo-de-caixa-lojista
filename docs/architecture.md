@@ -102,3 +102,5 @@ sequenceDiagram
 | Queda da conexão com handlers em voo não perde nem duplica | Ack só após o commit; ack perdido vira reentrega absorvida pela inbox | `EntryRecordedConsumer`, inbox |
 | Bug em loop não trava a fila | `delivery-limit 10` via policy → DLQ | `definitions.json` |
 | Ordem de chegada irrelevante | Consolidação é soma por dia; acumulado na consulta | ADR-0010 |
+| Um lançamento é rastreável do POST ao saldo | `trace_parent` na Outbox, `traceparent` no cabeçalho AMQP, spans de publicação e consumo | ADR-0013, `AmqpHeaders` |
+| Health check lento não trava a sonda | Prazo de 2 s por check; estourado, Unhealthy | `HealthCheckTimeoutExtensions` |

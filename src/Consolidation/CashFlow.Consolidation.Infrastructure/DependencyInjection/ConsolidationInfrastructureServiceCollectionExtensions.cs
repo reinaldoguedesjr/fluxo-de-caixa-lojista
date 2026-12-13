@@ -3,6 +3,7 @@ using CashFlow.BuildingBlocks.Messaging.RabbitMq.Diagnostics;
 using CashFlow.BuildingBlocks.Persistence.Postgres.Health;
 using CashFlow.BuildingBlocks.Persistence.Postgres.Migrations;
 using CashFlow.Consolidation.Application.Abstractions;
+using CashFlow.Consolidation.Infrastructure.Diagnostics;
 using CashFlow.Consolidation.Infrastructure.Health;
 using CashFlow.Consolidation.Infrastructure.Messaging;
 using CashFlow.Consolidation.Infrastructure.Persistence;
@@ -41,7 +42,7 @@ public static class ConsolidationInfrastructureServiceCollectionExtensions
         return services;
     }
 
-    /// <summary>Conexão com o RabbitMQ, consumidor de <c>entry.recorded.v1</c> como serviço hospedado e seus health checks.</summary>
+    /// <summary>Conexão com o RabbitMQ, consumidor de <c>entry.recorded.v1</c> como serviço hospedado, seus health checks e gauges.</summary>
     public static IServiceCollection AddConsolidationMessaging(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
@@ -57,6 +58,7 @@ public static class ConsolidationInfrastructureServiceCollectionExtensions
         services.TryAddSingleton<MessagingMetrics>();
         services.TryAddSingleton<RabbitMqConnection>();
         services.AddSingleton<ConsumerStatus>();
+        services.AddSingleton<ConsolidationMetrics>();
         services.AddSingleton<IInfrastructureProbe, PostgresProbe>();
         services.AddHostedService<EntryRecordedConsumer>();
 

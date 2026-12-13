@@ -37,7 +37,7 @@ public sealed class DatabaseMigratorTests(PostgresContainerFixture postgres)
             tables.Should().BeEquivalentTo(expectedTables);
 
             var appliedScripts = await connection.ExecuteScalarAsync<int>($"SELECT count(*) FROM {schema}.schema_versions");
-            appliedScripts.Should().Be(1, "a segunda execução não deve reaplicar o script");
+            appliedScripts.Should().Be(ScriptCount(target), "a segunda execução não deve reaplicar nenhum script");
         }
         finally
         {
@@ -62,7 +62,7 @@ public sealed class DatabaseMigratorTests(PostgresContainerFixture postgres)
 
             await act.Should().NotThrowAsync();
             await using var connection = new NpgsqlConnection(connectionString);
-            (await connection.ExecuteScalarAsync<int>("SELECT count(*) FROM management.schema_versions")).Should().Be(1);
+            (await connection.ExecuteScalarAsync<int>("SELECT count(*) FROM management.schema_versions")).Should().Be(ScriptCount(ManagementMigrations.Target), "cada script é aplicado uma vez, por uma réplica só");
         }
         finally
         {
@@ -78,4 +78,8 @@ public sealed class DatabaseMigratorTests(PostgresContainerFixture postgres)
 
     private static MigrationTarget TargetFor(string schema) =>
         schema == "management" ? ManagementMigrations.Target : ConsolidationMigrations.Target;
+
+    /// <summary>Quantos scripts <c>.sql</c> o contexto embute; o journal deve ter exatamente uma linha por script.</summary>
+    private static int ScriptCount(MigrationTarget target) =>
+        target.ScriptsAssembly.GetManifestResourceNames().Count(name => name.EndsWith(".sql", StringComparison.Ordinal));
 }

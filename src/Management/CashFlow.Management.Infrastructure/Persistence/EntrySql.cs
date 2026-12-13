@@ -9,8 +9,8 @@ internal static class EntrySql
         """;
 
     public const string InsertOutbox = """
-        INSERT INTO management.outbox_messages (message_id, message_type, payload, correlation_id, occurred_at)
-        VALUES (@MessageId, @MessageType, @Payload::jsonb, @CorrelationId, @OccurredAt);
+        INSERT INTO management.outbox_messages (message_id, message_type, payload, correlation_id, occurred_at, trace_parent)
+        VALUES (@MessageId, @MessageType, @Payload::jsonb, @CorrelationId, @OccurredAt, @TraceParent);
         """;
 
     public const string SelectColumns = """

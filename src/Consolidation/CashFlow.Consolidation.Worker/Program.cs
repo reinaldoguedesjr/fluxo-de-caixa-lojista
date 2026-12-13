@@ -1,5 +1,6 @@
 using CashFlow.BuildingBlocks.Hosting.Health;
 using CashFlow.BuildingBlocks.Hosting.Logging;
+using CashFlow.BuildingBlocks.Hosting.Observability;
 using CashFlow.BuildingBlocks.Messaging.RabbitMq.Connection;
 using CashFlow.BuildingBlocks.Persistence.Postgres.Migrations;
 using CashFlow.Consolidation.Application.DependencyInjection;
@@ -18,7 +19,8 @@ Log.Logger = CashFlowSerilog.CreateBootstrapLogger();
 try
 {
     var builder = WebApplication.CreateBuilder(args);
-    builder.Host.UseCashFlowSerilog("consolidation-worker");
+    builder.UseCashFlowSerilog("consolidation-worker");
+    builder.AddCashFlowOpenTelemetry("consolidation-worker");
 
     var connectionString = builder.Configuration.GetConnectionString("Consolidation")
         ?? throw new InvalidOperationException("A connection string 'Consolidation' não foi configurada (ConnectionStrings__Consolidation).");
@@ -31,6 +33,9 @@ try
 
     // O consumidor drena os handlers em voo por até 10 s; o host precisa esperar mais que isso antes de abortar.
     builder.Services.Configure<HostOptions>(options => options.ShutdownTimeout = TimeSpan.FromSeconds(15));
+
+    // Todo health check responde em até 2 s; estourado o prazo, reporta Unhealthy em vez de travar a sonda.
+    builder.Services.AddCashFlowHealthCheckTimeout();
 
     var app = builder.Build();
 

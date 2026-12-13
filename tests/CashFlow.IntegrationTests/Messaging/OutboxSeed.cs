@@ -1,5 +1,6 @@
 using CashFlow.Management.Application.Contracts;
 using CashFlow.Management.Domain.Entries;
+using CashFlow.Management.Infrastructure.Diagnostics;
 using CashFlow.Management.Infrastructure.Outbox;
 using CashFlow.Management.Infrastructure.Persistence;
 using CashFlow.TestSupport.Postgres;
@@ -14,7 +15,7 @@ internal static class OutboxSeed
 
     public static async Task<IReadOnlyList<Guid>> InsertAsync(IsolationScope scope, int count, CancellationToken cancellationToken)
     {
-        var repository = new EntryRepository(scope.ManagementDataSource, new OutboxSignal());
+        var repository = new EntryRepository(scope.ManagementDataSource, new OutboxSignal(), new ManagementMetrics());
         var eventIds = new List<Guid>(count);
         var now = new DateTimeOffset(2026, 12, 12, 15, 0, 0, TimeSpan.Zero);
         for (var i = 0; i < count; i++)

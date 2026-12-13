@@ -106,6 +106,7 @@ flowchart LR
 | [0009](adr/ADR-0009-topologia-codigo-e-policies.md) | Topologia: código declara exchanges, bindings e tipo de fila; policies em `definitions.json` | Aceito |
 | [0010](adr/ADR-0010-consolidacao-por-dia-acumulado-na-consulta.md) | Consolidação por dia; acumulado calculado na consulta | Aceito |
 | 0011 | Uso de IA com verificação: o que foi delegado, o que foi decidido por humano | A escrever (etapa 8) |
+| [0013](adr/ADR-0013-trace-context-na-outbox.md) | Contexto de rastreamento guardado na Outbox e propagado no cabeçalho AMQP: um trace do POST ao UPSERT | Aceito |
 | [0012](adr/ADR-0012-building-blocks-de-hospedagem-e-persistencia.md) | BuildingBlocks de hospedagem e persistência compartilhados pelos hosts e infraestruturas dos dois contextos | Aceito |
 
 ### 3.4 Stack
@@ -389,9 +390,9 @@ Routing key e `Type` AMQP: `entry.recorded.v1`. Desserialização estrita no con
 ## 11. Observabilidade e segurança
 
 - **Logs:** Serilog JSON compacto, `Service`, `CorrelationId`, `MessageId`, `DeliveryCount` em escopo. Sem valores monetários em nível Information; apenas identificadores.
-- **Métricas:** `outbox_pending_count`, `outbox_oldest_pending_age_seconds`, `outbox_published_total`, `messages_processed_total{outcome}`, `messages_dead_lettered_total{reason}`, `consumer_state`, `publisher_paused`. Expostas via OpenTelemetry; exporter OTLP e Aspire Dashboard em profile `observability` do Compose.
-- **Traces:** `traceparent` propagado no header AMQP; span de publish e de consume ligados ao span HTTP de origem.
-- **Health:** `live` sempre 200 se o processo responde; `ready` depende só do banco do próprio serviço; `/health` agrega dependências com `Degraded`.
+- **Métricas** (`System.Diagnostics.Metrics`, medidores `CashFlow.*`), nomes efetivos: `cashflow.outbox.pending`, `cashflow.outbox.oldest_pending_age`, `cashflow.outbox.publisher_paused`, `cashflow.messaging.published`, `cashflow.messaging.publish_failures{reason}`, `cashflow.messaging.consumed{outcome}`, `cashflow.messaging.dead_lettered{reason}`, `cashflow.messaging.consumer_pauses{reason}`, `cashflow.consolidation.consumer_state{state}`, `cashflow.management.entries_recorded{type}`, mais latências de confirm e de handler e as instrumentações padrão (ASP.NET Core, HttpClient, runtime, Npgsql). Expostas via OpenTelemetry; exportação OTLP quando `OTEL_EXPORTER_OTLP_ENDPOINT` existe. Em vez de um *profile* do Compose, uma sobreposição (`docker-compose.observability.yml`) sobe o Aspire Dashboard e aponta os hosts para ele: um profile não consegue mudar as variáveis dos hosts já definidos.
+- **Traces:** `traceparent` guardado na Outbox e propagado no header AMQP (ADR-0013); span de publicação filho do span HTTP de origem, span de consumo filho do de publicação. Spans do Npgsql sem pai (relay, health checks, amostrador do backlog) são descartados antes do exportador (`RootDatabaseSpanFilter`): sem isso, em minutos, eram dezenas de vezes mais numerosos que os traces de negócio. Logs do Serilog carregam `@tr`/`@sp`; os escritos por `ILogger` também seguem por OTLP, e o log de requisição do Serilog fica só no console, porque no OTLP a requisição já é o span HTTP.
+- **Health:** `live` sempre 200 se o processo responde; `ready` depende só do banco do próprio serviço; `/health` agrega dependências com `Degraded`. Todo check tem prazo de 2 s: estourado, reporta Unhealthy em vez de atrasar a sonda (achado da etapa 5).
 - **Segurança:** segredos via variáveis de ambiente e `.env` fora do git; `.env.example` versionado; usuário de desenvolvimento do RabbitMQ em `definitions.json` com hash e documentado como dev-only; imagem runtime sem SDK, usuário não root; validação de entrada em duas camadas; ProblemDetails sem stack trace; sem autenticação por premissa P11. Threat model enxuto em `docs/threat-model.md`.
 
 ---
@@ -442,7 +443,8 @@ Ordem de valor para o avaliador, se o tempo apertar: 0, 1, 2, 4, 3, 5, 8, 7, 6. 
 | 4a | Concluída em 2026-12-13 | Dividida em 4a (domínio, aplicação, persistência e API da consolidação; BuildingBlocks de hospedagem e persistência, ADR-0012) e 4b (consumidor, Worker, cenários de broker, ponta a ponta). Build 0 avisos; 176 unitários; 60 de integração: inbox + UPSERT concorrente (CA-10, CA-13 reduzido), CA-04, CA-05 e CA-06 na API, contrato produtor → consumidor, migração dos dois contextos |
 | 4b | Concluída em 2026-12-13 | Build 0 avisos; 247 unitários; 71 de integração; 5 ponta a ponta. Consumidor com `FailureClassifier`, `ConsumerCircuit` e desligamento gracioso; Worker com `/health/ready` pelo estado do consumidor; T1 a T7, T10, T12, T16, T17, T20 contra broker e banco reais (PostgreSQL parado e religado em container próprio); CA-03, CA-04, CA-05, CA-07 e CA-08 com os três hosts em processo; ADR-0006 e ADR-0009 |
 | 5 | Concluída em 2026-12-13 | `Dockerfile` multi-stage único (alpine, usuário não root, `HEALTHCHECK` pela própria aplicação); Compose com dois PostgreSQL, RabbitMQ com definições e os três hosts, `--wait` retornando com os seis saudáveis; `compose-up`, `smoke` e quatro demonstrações de falha (Worker, broker, banco da consolidação e gestão parados e religados) com evidência em `harness/evidence/` (CA-15 pelo `compose-up` e `smoke`; CA-07 e CA-08 também contra containers reais); job de Compose no CI; ADR-0007 |
-| 6 a 8 | Pendentes | |
+| 6 | Concluída em 2026-12-13 | Build 0 avisos; 267 unitários; 73 de integração; 5 ponta a ponta; auditoria de dependências sem vulnerabilidade. Prazo de 2 s por health check; OpenTelemetry nos três hosts (métricas, traces e logs por OTLP opcional; spans de SQL sem pai descartados); `traceparent` na Outbox e no cabeçalho AMQP com spans de publicação e consumo (ADR-0013); gauges da Outbox e do consumidor; sobreposição do Compose com Aspire Dashboard; `docs/threat-model.md`; auditoria de dependências no CI; testes unitários e de integração novos (`TracePropagationTests` com hosts, broker e bancos reais) |
+| 7 a 8 | Pendentes | |
 
 ---
 

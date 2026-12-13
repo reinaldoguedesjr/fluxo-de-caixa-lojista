@@ -98,7 +98,15 @@ function Get-ManagementHealth { Get-Json "$script:ManagementUrl/health" }
 
 function Get-OutboxPending { $h = Get-ManagementHealth; if ($h) { ($h.checks | Where-Object { $_.name -eq 'outbox-backlog' }).data.pendingMessages } else { -1 } }
 
-function Invoke-Compose { Set-Location $script:Root; docker compose @args }
+# Sempre com o mesmo conjunto de arquivos: com o dashboard de pé (ou pedido via CASHFLOW_OBSERVABILITY=1), a
+# sobreposição entra em toda chamada, senão um `compose up` recriaria os hosts sem as variáveis do OTLP.
+function Invoke-Compose {
+    Set-Location $script:Root
+    $files = @('-f', 'docker-compose.yml')
+    $dashboardUp = (docker ps --format '{{.Names}}' 2>$null) -contains 'cashflow-aspire-dashboard-1'
+    if ($env:CASHFLOW_OBSERVABILITY -eq '1' -or $dashboardUp) { $files += @('-f', 'docker-compose.observability.yml') }
+    docker compose @files @args
+}
 
 function Wait-EnvironmentReady {
     # Religa o que uma demonstração anterior tenha deixado parado. O --wait desiste ao ver um container "unhealthy"
