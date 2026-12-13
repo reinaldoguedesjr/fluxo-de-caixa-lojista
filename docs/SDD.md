@@ -100,10 +100,10 @@ flowchart LR
 | [0003](adr/ADR-0003-integracao-assincrona-por-eventos.md) | Integração assíncrona por eventos (RabbitMQ) | Aceito |
 | [0004](adr/ADR-0004-transactional-outbox.md) | Transactional Outbox com relay em processo | Aceito |
 | [0005](adr/ADR-0005-rabbitmq-client-direto.md) | RabbitMQ.Client direto, sem framework | Aceito |
-| 0006 | Worker como host separado da Consolidation.Api | A escrever (etapa 4b) |
+| [0006](adr/ADR-0006-worker-como-host-separado.md) | Worker como host separado da Consolidation.Api | Aceito |
 | 0007 | Um container PostgreSQL por contexto no Compose | A escrever (etapa 5) |
 | [0008](adr/ADR-0008-dapper-npgsql-dbup.md) | Dapper + Npgsql + DbUp em vez de EF Core | Aceito |
-| 0009 | Topologia: código declara exchanges, bindings e tipo de fila; policies em `definitions.json` | A escrever (etapa 4b) |
+| [0009](adr/ADR-0009-topologia-codigo-e-policies.md) | Topologia: código declara exchanges, bindings e tipo de fila; policies em `definitions.json` | Aceito |
 | [0010](adr/ADR-0010-consolidacao-por-dia-acumulado-na-consulta.md) | Consolidação por dia; acumulado calculado na consulta | Aceito |
 | 0011 | Uso de IA com verificação: o que foi delegado, o que foi decidido por humano | A escrever (etapa 8) |
 | [0012](adr/ADR-0012-building-blocks-de-hospedagem-e-persistencia.md) | BuildingBlocks de hospedagem e persistência compartilhados pelos hosts e infraestruturas dos dois contextos | Aceito |
@@ -270,7 +270,7 @@ Cabeçalho `X-Correlation-Id` aceito e devolvido; gerado se ausente; propagado p
 
 ### 7.3 Consolidation.Worker
 
-Sem API de negócio. `GET /health/live`, `GET /health/ready` (PostgreSQL + estado do consumidor: `Consuming` saudável, `Paused` Unhealthy com motivo), `GET /health` com `dlq` e `topology` opcionais.
+Sem API de negócio; escuta na porta 5300 só para saúde. `GET /health/live`; `GET /health/ready` = PostgreSQL + estado do consumidor (`Consuming` saudável; `Connecting`, `Pausing`, `Paused`, `Resuming` e `Stopped` Unhealthy, com motivo e início da pausa, para que o orquestrador tire o Worker do rodízio sem reiniciá-lo); `GET /health` acrescenta `dlq` (Degraded com mensagens aguardando análise; nunca derruba a prontidão) e os contadores do consumidor (`applied`, `duplicates`, `poison`, `requeued`, `retries`, `pauses`, `channelFailures`). O check `topology` previsto na proposta ficou para a etapa 5, junto do smoke que consulta a policy efetiva.
 
 ---
 
@@ -440,7 +440,8 @@ Ordem de valor para o avaliador, se o tempo apertar: 0, 1, 2, 4, 3, 5, 8, 7, 6. 
 | 2 | Concluída em 2026-12-13 | Build 0 avisos; 92 unitários; 22 de integração com PostgreSQL real (CA-01, CA-02, migração concorrente, atomicidade lançamento + Outbox, health, correlation id) |
 | 3 | Concluída em 2026-12-13 | Build 0 avisos; 132 unitários; 41 de integração com PostgreSQL e RabbitMQ reais: policy efetiva (T21 antecipado), publisher com confirms e `mandatory`, claim com lease e `SKIP LOCKED` concorrente, T8, T11, T15, T19, reconexão após `close_all_connections` e `stop_app` |
 | 4a | Concluída em 2026-12-13 | Dividida em 4a (domínio, aplicação, persistência e API da consolidação; BuildingBlocks de hospedagem e persistência, ADR-0012) e 4b (consumidor, Worker, cenários de broker, ponta a ponta). Build 0 avisos; 176 unitários; 60 de integração: inbox + UPSERT concorrente (CA-10, CA-13 reduzido), CA-04, CA-05 e CA-06 na API, contrato produtor → consumidor, migração dos dois contextos |
-| 4b a 8 | Pendentes | |
+| 4b | Concluída em 2026-12-13 | Build 0 avisos; 247 unitários; 71 de integração; 5 ponta a ponta. Consumidor com `FailureClassifier`, `ConsumerCircuit` e desligamento gracioso; Worker com `/health/ready` pelo estado do consumidor; T1 a T7, T10, T12, T16, T17, T20 contra broker e banco reais (PostgreSQL parado e religado em container próprio); CA-03, CA-04, CA-05, CA-07 e CA-08 com os três hosts em processo; ADR-0006 e ADR-0009 |
+| 5 a 8 | Pendentes | |
 
 ---
 

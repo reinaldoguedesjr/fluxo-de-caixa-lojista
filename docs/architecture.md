@@ -95,6 +95,8 @@ sequenceDiagram
 | Gestão não depende da consolidação nem do broker | Nenhuma chamada síncrona; relay reconecta sozinho | ADR-0002, ADR-0004 |
 | Mensagem duplicada não conta duas vezes | Inbox `processed_messages` + UPSERT na mesma transação | `Consolidation.Infrastructure` |
 | Mensagem inválida não bloqueia a fila | Reject sem requeue → DLQ | Consumer |
-| Banco de consolidação fora não gera DLQ | Pausa do consumidor com probe | `ConsumerCircuit` |
+| Banco de consolidação fora não gera DLQ | Nack com requeue, pausa do consumidor e probe fora do pool; retomada automática | `ConsumerCircuit`, `PostgresProbe` |
+| Worker sem broker ou em pausa sai do rodízio sem reiniciar | `/health/ready` responde 503 enquanto não consome; `/health/live` segue 200 | `ConsumerHealthCheck` |
+| Queda da conexão com handlers em voo não perde nem duplica | Ack só após o commit; ack perdido vira reentrega absorvida pela inbox | `EntryRecordedConsumer`, inbox |
 | Bug em loop não trava a fila | `delivery-limit 10` via policy → DLQ | `definitions.json` |
 | Ordem de chegada irrelevante | Consolidação é soma por dia; acumulado na consulta | ADR-0010 |

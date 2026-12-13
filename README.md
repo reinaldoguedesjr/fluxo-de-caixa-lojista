@@ -2,7 +2,7 @@
 
 Solução em C# / .NET 10 para o desafio técnico de Desenvolvedor de Software: um lojista registra créditos e débitos e consulta o saldo consolidado por dia. Dois sistemas independentes, integrados por eventos, de modo que o registro de lançamentos continua funcionando mesmo com a consolidação, o banco dela ou o próprio broker fora do ar.
 
-> **Estado atual: etapas 0 a 4a de 8 concluídas.** A API de gestão registra e consulta lançamentos, grava o evento na Outbox na mesma transação e um relay hospedado nela publica cada evento no RabbitMQ com confirmação, sobrevivendo a broker parado, fila cheia e conexão bloqueada. A consolidação tem domínio, caso de uso idempotente (inbox + UPSERT na mesma transação), banco próprio e a API de leitura do saldo por dia e por período com acumulado. **Ainda não há o consumidor dos eventos (Worker) nem Docker Compose**: as mensagens ficam na fila `consolidation.entry-recorded` até a etapa 4b, e o saldo só muda pelo caso de uso. Este README é atualizado a cada etapa e só descreve o que já existe e foi verificado. O plano completo está em [docs/SDD.md](docs/SDD.md), seção 13.
+> **Estado atual: etapas 0 a 4 de 8 concluídas.** Os dois sistemas estão completos e integrados. A API de gestão registra lançamentos e publica os eventos pela Outbox, sobrevivendo a broker parado, fila cheia e conexão bloqueada. O Worker de consolidação consome cada evento exatamente uma vez (inbox + UPSERT na mesma transação), pausa sozinho quando o banco cai e retoma quando ele volta, manda mensagens inválidas para a DLQ e expõe sua prontidão. A API de consolidação responde o saldo por dia e por período. Os critérios de aceite ponta a ponta (CA-03, CA-04, CA-05, CA-07 e CA-08) passam com os três hosts, broker e bancos reais. **Ainda não há Docker Compose** (etapa 5): os processos sobem à mão, como descrito abaixo. Este README é atualizado a cada etapa e só descreve o que já existe e foi verificado. O plano completo está em [docs/SDD.md](docs/SDD.md), seção 13.
 
 ## Visão em um minuto
 
@@ -47,7 +47,7 @@ Cada script grava a saída em `harness/evidence/` com data e commit, e é o mesm
 ./harness/scripts/test-integration.sh
 ```
 
-Em PowerShell: `.\harness\scripts\test-integration.ps1`. Precisa de Docker em execução. A suíte sobe um `postgres:17-alpine` (dois bancos por teste, um por contexto, como em produção) e um `rabbitmq:4.1-management-alpine` carregado com os mesmos `deploy/rabbitmq/rabbitmq.conf` e `definitions.json` do ambiente: os testes exercitam a policy real da fila, e param e religam o broker com `rabbitmqctl` para provar a recuperação.
+Em PowerShell: `.\harness\scripts\test-integration.ps1`. Precisa de Docker em execução. O script roda duas suítes. A de integração sobe um `postgres:17-alpine` (dois bancos por teste, um por contexto, como em produção) e um `rabbitmq:4.1-management-alpine` carregado com os mesmos `deploy/rabbitmq/rabbitmq.conf` e `definitions.json` do ambiente: os testes exercitam a policy real da fila, param e religam o broker com `rabbitmqctl` e param e religam um PostgreSQL próprio para provar a recuperação. A ponta a ponta (`tests/CashFlow.EndToEndTests`) hospeda Management.Api, Consolidation.Worker e Consolidation.Api em processo contra o mesmo broker e bancos reais e prova CA-03, CA-04, CA-05, CA-07 (Worker parado e religado) e CA-08 (broker parado e religado).
 
 ### Rodar a API de gestão localmente
 
@@ -106,7 +106,7 @@ Cenários cobertos por testes de integração contra broker e banco reais: broke
 
 ### Rodar a API de consolidação localmente
 
-Banco próprio, separado do da gestão (ADR-0002). Sem o Worker (etapa 4b) o saldo não muda sozinho, mas a API já responde zeros e valida períodos:
+Banco próprio, separado do da gestão (ADR-0002). A API só lê; quem escreve o saldo é o Worker, abaixo:
 
 ```bash
 docker run -d --name cashflow-pg-consolidation -e POSTGRES_USER=cashflow -e POSTGRES_PASSWORD=troque-me -e POSTGRES_DB=cashflow_consolidation -p 5433:5432 postgres:17-alpine
@@ -131,6 +131,35 @@ curl -s http://localhost:5200/api/daily-balances/2026-12-12
 curl -s "http://localhost:5200/api/daily-balances?from=2026-12-01&to=2026-12-31"
 ```
 
+### Rodar o Worker de consolidação localmente
+
+Mesmo banco da API de consolidação e mesmo broker da gestão ([ADR-0006](docs/adr/ADR-0006-worker-como-host-separado.md)). O Worker aplica as migrações ao iniciar, declara a topologia (idempotente, a mesma que a gestão declara) e passa a consumir a fila `consolidation.entry-recorded`:
+
+```bash
+export ConnectionStrings__Consolidation="Host=localhost;Port=5433;Database=cashflow_consolidation;Username=cashflow;Password=troque-me"
+export RabbitMq__Password="cashflow-dev"
+dotnet run --project src/Consolidation/CashFlow.Consolidation.Worker
+```
+
+Não tem endpoints de negócio; escuta em `http://localhost:5300` só para saúde:
+
+| Rota | O que responde |
+|---|---|
+| `GET /health/live` | `200` enquanto o processo está vivo |
+| `GET /health/ready` | `200` só enquanto consome; `503` sem conexão com o broker, em pausa por banco fora ou encerrando. Serve para o orquestrador tirar o Worker do rodízio sem reiniciá-lo: a retomada é automática |
+| `GET /health` | Todos os checks: `postgres`; `consumer` com estado, motivo e início da pausa e os contadores `applied`, `duplicates`, `poison`, `requeued`, `retries`, `pauses`, `channelFailures`; `dlq`, `Degraded` se houver mensagens aguardando análise |
+
+O que o consumidor garante, verificado por testes contra broker e banco reais em `tests/CashFlow.IntegrationTests/Consolidation`:
+
+- Cada evento é aplicado uma vez: entrega repetida pelo broker e republicação pela Outbox são reconhecidas pela inbox e confirmadas sem alterar o saldo.
+- Mensagem inválida (tipo desconhecido, `message_id` ausente ou diferente do `eventId`, JSON fora do contrato, valor não positivo) vai para a DLQ `consolidation.entry-recorded.dlq` com `x-first-death-reason = rejected`, e a fila continua fluindo.
+- Falha transitória do banco (timeout, deadlock, serialização) é repetida em processo em 200 ms, 1 s e 3 s, sem devolver a mensagem.
+- Banco fora do ar: a mensagem volta à fila sem ack, o consumo pausa (um único disparo mesmo com quatro handlers falhando ao mesmo tempo), `/health/ready` passa a `503`, a fila acumula e a DLQ fica vazia. Um probe `SELECT 1` fora do pool, com backoff de 1 s a 30 s, decide a retomada; tudo é aplicado quando o banco volta. Provado parando e religando um PostgreSQL real.
+- Conexão com o broker derrubada no meio do processamento: nada se perde nem se duplica; os acks perdidos viram reentregas que a inbox absorve.
+- Rede de segurança: uma mensagem devolvida dez vezes vai para a DLQ pelo `delivery-limit` da policy ([ADR-0009](docs/adr/ADR-0009-topologia-codigo-e-policies.md)).
+- Desligamento gracioso: cancela o consumo, espera os handlers em voo por até 10 s e só então fecha; o que não foi confirmado volta à fila.
+- Cinco mil mensagens com dez por cento inválidas terminam com 4500 aplicadas, 500 na DLQ e zero falhas de canal.
+
 ### Subir o ambiente completo
 
 Entra na etapa 5 com `docker compose up --build --wait`. Ainda não disponível.
@@ -147,8 +176,8 @@ src/
   Consolidation/  Domain, Application, Infrastructure, Api, Worker   consolidação diária
 tests/
   CashFlow.UnitTests          unitários, arquitetura, contrato
-  CashFlow.IntegrationTests   Testcontainers: PostgreSQL e RabbitMQ reais
-  CashFlow.EndToEndTests      os dois sistemas juntos, cenários de falha
+  CashFlow.IntegrationTests   Testcontainers: PostgreSQL e RabbitMQ reais, injeção de falhas no Worker
+  CashFlow.EndToEndTests      os três hosts em processo contra broker e bancos reais: CA-03, CA-04, CA-05, CA-07, CA-08
   CashFlow.TestSupport        ambiente comum das suítes com containers
 deploy/rabbitmq/              rabbitmq.conf e definitions.json (vhost, usuário dev, policy) usados por Compose e testes
 docs/                         SDD, arquitetura, ADRs, propostas técnicas, fluxo de trabalho com IA
@@ -174,7 +203,7 @@ Consolidação, verificadas por testes em `tests/CashFlow.UnitTests/Consolidatio
 - O saldo de um dia é a soma dos créditos, a soma dos débitos e a contagem de lançamentos daquele dia; `netAmount` é créditos menos débitos e pode ser negativo. A soma é comutativa: a ordem de chegada dos eventos não importa e um lançamento retroativo atualiza só o dia dele ([ADR-0010](docs/adr/ADR-0010-consolidacao-por-dia-acumulado-na-consulta.md)).
 - `closingBalance` é o acumulado de todos os dias até o consultado, calculado na leitura; mudar um dia passado muda o fechamento de todos os seguintes.
 - Cada evento conta uma vez: a inbox `processed_messages` tem chave em `message_id` e índice único em `entry_id`, gravada na mesma transação do UPSERT do saldo. Entrega repetida pelo broker ou republicação pela Outbox não soma de novo.
-- Evento com tipo fora de `Credit`/`Debit`, valor não positivo, com mais de duas casas ou identificador vazio é mensagem inválida: nada é gravado e, no Worker (etapa 4b), ela vai para a DLQ.
+- Evento com tipo fora de `Credit`/`Debit`, valor não positivo, com mais de duas casas ou identificador vazio é mensagem inválida: nada é gravado e o Worker a envia para a DLQ com o motivo.
 - Consulta de dia sem lançamentos devolve zeros e `consolidatedAt` nulo; período tem no máximo 366 dias e inclui os dias vazios.
 
 ## Convenções

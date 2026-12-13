@@ -18,9 +18,17 @@ public sealed class MessagingMetrics : IDisposable
     private readonly Counter<long> _disconnections;
     private readonly Counter<long> _connectionBlocks;
     private readonly Histogram<double> _confirmLatency;
+    private readonly Counter<long> _consumed;
+    private readonly Counter<long> _handlerRetries;
+    private readonly Counter<long> _consumerPauses;
+    private readonly Histogram<double> _handleLatency;
 
     public MessagingMetrics()
     {
+        _consumed = _meter.CreateCounter<long>("cashflow.messaging.consumed", "{message}", "Entregas com desfecho, por desfecho: applied, duplicate, poison, requeued.");
+        _handlerRetries = _meter.CreateCounter<long>("cashflow.messaging.handler_retries", "{retry}", "Novas tentativas em processo após falha transitória.");
+        _consumerPauses = _meter.CreateCounter<long>("cashflow.messaging.consumer_pauses", "{pause}", "Pausas do consumidor por infraestrutura indisponível.");
+        _handleLatency = _meter.CreateHistogram<double>("cashflow.messaging.handle_latency", "ms", "Tempo do recebimento ao ack ou nack.");
         _published = _meter.CreateCounter<long>("cashflow.messaging.published", "{message}", "Mensagens confirmadas pelo broker.");
         _publishFailures = _meter.CreateCounter<long>("cashflow.messaging.publish_failures", "{message}", "Publicações que falharam, por motivo.");
         _publisherPauses = _meter.CreateCounter<long>("cashflow.messaging.publisher_pauses", "{pause}", "Pausas do relay por backpressure ou indisponibilidade.");
@@ -43,6 +51,14 @@ public sealed class MessagingMetrics : IDisposable
     public void ConnectionBlocked() => _connectionBlocks.Add(1);
 
     public void ConfirmLatency(double milliseconds) => _confirmLatency.Record(milliseconds);
+
+    public void Consumed(string outcome) => _consumed.Add(1, new KeyValuePair<string, object?>("outcome", outcome));
+
+    public void HandlerRetried() => _handlerRetries.Add(1);
+
+    public void ConsumerPaused(string reason) => _consumerPauses.Add(1, new KeyValuePair<string, object?>("reason", reason));
+
+    public void HandleLatency(double milliseconds) => _handleLatency.Record(milliseconds);
 
     public void Dispose() => _meter.Dispose();
 }

@@ -48,5 +48,8 @@ jobs:
       - name: Compilar (avisos são erros)
         run: dotnet build CashFlow.slnx -c Release --no-restore --nologo
 
-      - name: Testes de integração com PostgreSQL real
+      - name: Testes de integração com PostgreSQL e RabbitMQ reais
         run: dotnet test tests/CashFlow.IntegrationTests -c Release --no-build --nologo
+
+      - name: Testes ponta a ponta (três hosts em processo, broker e bancos reais)
+        run: dotnet test tests/CashFlow.EndToEndTests -c Release --no-build --nologo

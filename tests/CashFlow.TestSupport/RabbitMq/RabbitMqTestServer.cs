@@ -5,6 +5,7 @@ using System.Text;
 using System.Text.Json.Nodes;
 using CashFlow.BuildingBlocks.Messaging.RabbitMq.Connection;
 using CashFlow.BuildingBlocks.Messaging.RabbitMq.Topology;
+using CashFlow.Consolidation.Application.Contracts;
 using RabbitMQ.Client;
 using Testcontainers.RabbitMq;
 
@@ -159,6 +160,40 @@ public sealed class RabbitMqTestServer : IAsyncDisposable
 
     public Task<IConnection> ConnectAsync(string clientProvidedName, CancellationToken cancellationToken = default) =>
         CreateOptions(clientProvidedName).CreateConnectionFactory().CreateConnectionAsync(cancellationToken);
+
+    /// <summary>Publica eventos no exchange de produção com confirms, como a gestão faz. Um canal para todo o lote.</summary>
+    public async Task PublishAsync(IEnumerable<EntryRecordedV1> events, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(events);
+
+        await using var connection = await ConnectAsync("test-support-publish", cancellationToken);
+        await using var channel = await connection.CreateChannelAsync(
+            new CreateChannelOptions(publisherConfirmationsEnabled: true, publisherConfirmationTrackingEnabled: true),
+            cancellationToken);
+        foreach (var integrationEvent in events)
+        {
+            await channel.BasicPublishAsync(
+                CashFlowTopology.EventsExchange,
+                CashFlowTopology.EntryRecordedRoutingKey,
+                mandatory: true,
+                TestEvents.Properties(integrationEvent.EventId),
+                TestEvents.Body(integrationEvent),
+                cancellationToken);
+        }
+    }
+
+    public Task PublishAsync(EntryRecordedV1 integrationEvent, CancellationToken cancellationToken = default) =>
+        PublishAsync([integrationEvent], cancellationToken);
+
+    /// <summary>Publica uma mensagem com propriedades e corpo arbitrários, para forjar mensagens inválidas.</summary>
+    public async Task PublishRawAsync(BasicProperties properties, byte[] body, CancellationToken cancellationToken = default)
+    {
+        await using var connection = await ConnectAsync("test-support-publish-raw", cancellationToken);
+        await using var channel = await connection.CreateChannelAsync(
+            new CreateChannelOptions(publisherConfirmationsEnabled: true, publisherConfirmationTrackingEnabled: true),
+            cancellationToken);
+        await channel.BasicPublishAsync(CashFlowTopology.EventsExchange, CashFlowTopology.EntryRecordedRoutingKey, mandatory: true, properties, body, cancellationToken);
+    }
 
     /// <summary>Detalhes da fila pela API HTTP de gerenciamento, inclusive <c>effective_policy_definition</c>.</summary>
     public async Task<JsonNode> GetQueueAsync(string queue, CancellationToken cancellationToken = default)
