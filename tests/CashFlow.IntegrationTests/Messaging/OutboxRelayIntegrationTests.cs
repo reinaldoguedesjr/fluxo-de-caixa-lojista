@@ -149,7 +149,11 @@ public sealed class OutboxRelayIntegrationTests(PostgresContainerFixture postgre
         try
         {
             await worker.StartAsync(cancellationToken);
-            await Eventually.TrueAsync(_ => Task.FromResult(status.IsPaused), TimeSpan.FromSeconds(15), "relay em pausa por bloqueio", cancellationToken);
+
+            // A conexão abre já sob alarme: o broker aceita o handshake, mas para de ler o socket antes do channel.open,
+            // e o connection.blocked chega em paralelo. Quem detecta é o timeout de publicação (10 s), classificado
+            // como Blocked porque a conexão já está marcada; por isso a espera é maior que o PublishTimeout.
+            await Eventually.TrueAsync(_ => Task.FromResult(status.IsPaused), TimeSpan.FromSeconds(30), "relay em pausa por bloqueio", cancellationToken);
             status.PauseReason.Should().Be("Blocked");
 
             // Durante o bloqueio nenhuma mensagem é confirmada e cada linha foi tentada no máximo uma vez.
