@@ -1,4 +1,4 @@
-# Equivalente PowerShell de compose-up.sh. Sobe o ambiente e só retorna quando os seis serviços estão saudáveis.
+﻿# Equivalente PowerShell de compose-up.sh. Sobe o ambiente e só retorna quando os seis serviços estão saudáveis.
 # Com -Observability, inclui o Aspire Dashboard e os hosts exportam métricas, traces e logs para ele.
 param([switch]$Observability)
 if ($Observability) { $env:CASHFLOW_OBSERVABILITY = '1' }

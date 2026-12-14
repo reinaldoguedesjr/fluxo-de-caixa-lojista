@@ -1,37 +1,37 @@
 # demo-worker-down
-# data (UTC): 2026-12-13T14:23:50Z
-# commit: 28a46b8
+# data (UTC): 2026-12-14T00:42:54Z
+# commit: e113fbd
 # comando: demo
 
 ok: gestão pronta em 0s
 ok: API de consolidação pronta em 0s
 ok: Worker pronto (consumindo) em 0s
-saldo do dia 2026-12-12 antes: {"date":"2026-12-12","totalCredits":1110.00,"totalDebits":325.00,"netAmount":785.00,"closingBalance":785.00,"entriesCount":62,"consolidatedAt":"2026-12-13T14:21:50.377503+00:00"}
+saldo do dia 2026-12-13 antes: {"date":"2026-12-13","totalCredits":2056.00,"totalDebits":600.00,"netAmount":1456.00,"closingBalance":21350.95,"entriesCount":30,"consolidatedAt":"2026-12-14T00:42:48.860856+00:00"}
 
 == Parando o Worker
- Container cashflow-consolidation-worker-1  Stopping
- Container cashflow-consolidation-worker-1  Stopped
-ok: sonda do Worker fora em 0s
+ Container cashflow-consolidation-worker-3  Stopping
+ Container cashflow-consolidation-worker-3  Stopped
+ok: sonda do Worker fora em 3s
 
 == Registrando 20 créditos de 2.50 com o Worker parado
 lançamentos aceitos: 20 de 20
 gestão /health/ready: 200 (RNF-1: a gestão não depende da consolidação)
-ok: 20 eventos aguardando na fila em 5s
-saldo do dia ainda o anterior: entriesCount=62 (último saldo conhecido)
+ok: 20 eventos aguardando na fila em 7s
+saldo do dia ainda o anterior: entriesCount=30 (último saldo conhecido)
 
 == Religando o Worker
  Container cashflow-rabbitmq-1  Waiting
  Container cashflow-postgres-consolidation-1  Waiting
  Container cashflow-postgres-consolidation-1  Healthy
  Container cashflow-rabbitmq-1  Healthy
- Container cashflow-consolidation-worker-1  Starting
- Container cashflow-consolidation-worker-1  Started
-ok: Worker pronto em 1s
-ok: 20 lançamentos a mais no saldo em 1s
-saldo do dia depois: {"date":"2026-12-12","totalCredits":1160.00,"totalDebits":325.00,"netAmount":835.00,"closingBalance":835.00,"entriesCount":82,"consolidatedAt":"2026-12-13T14:24:05.887213+00:00"}
-ok: fila de trabalho vazia (as estatísticas do broker atualizam a cada 5 s) em 1s
+ Container cashflow-consolidation-worker-3  Starting
+ Container cashflow-consolidation-worker-3  Started
+ok: Worker pronto em 2s
+ok: 20 lançamentos a mais no saldo em 0s
+saldo do dia depois: {"date":"2026-12-13","totalCredits":2106.00,"totalDebits":600.00,"netAmount":1506.00,"closingBalance":21400.95,"entriesCount":50,"consolidatedAt":"2026-12-14T00:43:13.944536+00:00"}
+ok: fila de trabalho vazia (as estatísticas do broker atualizam a cada 5 s) em 5s
 DLQ: 0
-"name": "consumer", "status": "Healthy", "description": "Consumindo a fila de lan\u00E7amentos.", "durationMs": 0, "data": { "state": "Consuming", "applied": 20, "duplicates": 0, "poison": 0, "requeued": 0, "retries": 0, "pauses": 0, "channelFailures": 0
+"name": "consumer", "status": "Healthy", "description": "Consumindo a fila de lan\u00E7amentos.", "durationMs": 0.1, "data": { "state": "Consuming", "applied": 20, "duplicates": 0, "poison": 0, "requeued": 0, "retries": 0, "pauses": 0, "channelFailures": 0
 
 DEMO OK: 20 lançamentos aceitos com o Worker parado e consolidados uma vez ao religar
 # código de saída: 0

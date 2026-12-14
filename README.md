@@ -2,7 +2,7 @@
 
 Solução em C# / .NET 10 para o desafio técnico de Desenvolvedor de Software: um lojista registra créditos e débitos e consulta o saldo consolidado por dia. Dois sistemas independentes, integrados por eventos, de modo que o registro de lançamentos continua funcionando mesmo com a consolidação, o banco dela ou o próprio broker fora do ar.
 
-> **Estado atual: etapas 0 a 7 de 8 concluídas.** Os dois sistemas estão completos e integrados. A API de gestão registra lançamentos e publica os eventos pela Outbox, sobrevivendo a broker parado, fila cheia e conexão bloqueada. O Worker de consolidação consome cada evento exatamente uma vez (inbox + UPSERT na mesma transação), pausa sozinho quando o banco cai e retoma quando ele volta, manda mensagens inválidas para a DLQ e expõe sua prontidão. A API de consolidação responde o saldo por dia e por período. Os critérios de aceite ponta a ponta (CA-03, CA-04, CA-05, CA-07 e CA-08) passam com os três hosts, broker e bancos reais. Tudo sobe com um comando, `docker compose up --build --wait`, e seis scripts do harness provam contra esse ambiente que a gestão segue aceitando lançamentos com Worker, broker ou banco da consolidação parados, e que tudo se consolida quando eles voltam (seção "Subir o ambiente completo"). Os três hosts emitem métricas, traces e logs por OpenTelemetry, um lançamento é rastreável do `POST` ao saldo em um único trace, e o Compose tem uma sobreposição que sobe o Aspire Dashboard para ver tudo isso (seção "Observabilidade"). A carga foi medida com k6: 50 consultas/s e 50 lançamentos/s por 2 minutos, sem erro e sem perda, com o lag lançamento → saldo medido de ponta a ponta; a primeira medição encontrou o relay saturando e o desenho mudou (seção "Carga"). Este README é atualizado a cada etapa e só descreve o que já existe e foi verificado. O plano completo está em [docs/SDD.md](docs/SDD.md), seção 13.
+> **Estado: entrega completa, etapas 0 a 8 de 8.** Os dois sistemas estão completos e integrados. A API de gestão registra lançamentos e publica os eventos pela Outbox, sobrevivendo a broker parado, fila cheia e conexão bloqueada. O Worker de consolidação consome cada evento exatamente uma vez (inbox + UPSERT na mesma transação), pausa sozinho quando o banco cai e retoma quando ele volta, manda mensagens inválidas para a DLQ e expõe sua prontidão. A API de consolidação responde o saldo por dia e por período. Os critérios de aceite ponta a ponta (CA-03, CA-04, CA-05, CA-07 e CA-08) passam com os três hosts, broker e bancos reais. Tudo sobe com um comando, `docker compose up --build --wait`, e seis scripts do harness provam contra esse ambiente que a gestão segue aceitando lançamentos com Worker, broker ou banco da consolidação parados, e que tudo se consolida quando eles voltam (seção "Subir o ambiente completo"). Os três hosts emitem métricas, traces e logs por OpenTelemetry, um lançamento é rastreável do `POST` ao saldo em um único trace, e o Compose tem uma sobreposição que sobe o Aspire Dashboard para ver tudo isso (seção "Observabilidade"). A carga foi medida com k6: 50 consultas/s e 50 lançamentos/s por 2 minutos, sem erro e sem perda, com o lag lançamento → saldo medido de ponta a ponta; a primeira medição encontrou o relay saturando e o desenho mudou (seção "Carga"). A DLQ tem reprocessamento por shovel dinâmico, demonstrado por script, e o histórico do git passou por revisão de segredos antes de o repositório ficar público. Este README só descreve o que existe e foi verificado; a evidência de cada afirmação está em `harness/evidence/`, e o plano que gerou tudo isso, com a situação de cada etapa, em [docs/SDD.md](docs/SDD.md), seção 13.
 
 ## Visão em um minuto
 
@@ -12,6 +12,22 @@ Solução em C# / .NET 10 para o desafio técnico de Desenvolvedor de Software: 
 - **Consolidation.Api** responde o saldo consolidado por dia e por período.
 
 Decisões e justificativas: [docs/architecture.md](docs/architecture.md), [docs/adr/](docs/adr/) e [docs/SDD.md](docs/SDD.md).
+
+## Roteiro de avaliação em 10 minutos
+
+Com Docker e o .NET SDK 10 instalados (seção "Pré-requisitos"), na raiz do repositório, em Bash:
+
+| Passo | Comando | O que esperar | Tempo |
+|---|---|---|---|
+| 1. Compilar e testar sem Docker | `./harness/scripts/build.sh && ./harness/scripts/test-unit.sh` | 0 avisos; 269 testes unitários, de arquitetura e de contrato verdes | ~2 min |
+| 2. Subir tudo | `./harness/scripts/compose-up.sh` | seis serviços saudáveis; APIs em `localhost:5100` e `localhost:5200` | ~2 min na primeira vez (constrói as imagens) |
+| 3. Smoke | `./harness/scripts/smoke.sh` | três sondas em `200`, policy da fila com DLX, crédito e débito no saldo do dia, DLQ vazia, `SMOKE OK` | 10 s |
+| 4. Uma falha e a recuperação | `./harness/scripts/demo-broker-down.sh` | broker parado: 20 lançamentos aceitos com `/health` em `Degraded` e os eventos na Outbox; religado: a Outbox esvazia e os 20 chegam ao saldo | ~1 min |
+| 5. Reprocessar a DLQ | `./harness/scripts/dlq-replay.sh --demo` | um evento válido semeado na DLQ chega ao saldo após o replay; o inválido volta à DLQ; `DLQ REPLAY OK` | 30 s |
+| 6. Ver um lançamento do `POST` ao saldo em um trace | `./harness/scripts/compose-up.sh --observability`, um `POST /api/entries` (seção "Endpoints da gestão") e `http://localhost:18888` | um trace com três serviços: a requisição, a publicação pela Outbox, o consumo com o `UPSERT` | 1 min |
+| 7. Carga curta | `LOAD_DURATION=20s ./harness/scripts/load.sh write` | 50 lançamentos/s aceitos, 100% consolidados, lag lançamento → saldo impresso | ~2 min |
+
+Em PowerShell, os mesmos scripts com `.ps1` (`-Observability`, `-Demo` e `$env:LOAD_DURATION = '20s'`). Cada passo grava `harness/evidence/<nome>.log`; os logs versionados são as execuções desta máquina. Para desfazer tudo: `./harness/scripts/compose-down.sh`. Depois, as decisões: [docs/architecture.md](docs/architecture.md) (diagramas), [docs/SDD.md](docs/SDD.md) (premissas, critérios de aceite e plano), [docs/adr/](docs/adr/) e [docs/ai-workflow.md](docs/ai-workflow.md) (como a IA foi usada e o que a verificação mudou).
 
 ## Pré-requisitos
 
@@ -192,6 +208,7 @@ Scripts do harness sobre esse ambiente, em Bash e PowerShell, cada um gravando `
 | `demo-consolidation-db-down` | Banco da consolidação parado: a gestão aceita 20 lançamentos, o Worker pausa (`/health/ready` em `503`, estado `Paused`) e a fila segura as mensagens; ao religar o banco, o Worker retoma sozinho e consolida tudo |
 | `demo-management-down` | Gestão parada: as consultas de saldo e o Worker seguem prontos; ao religar, a gestão volta a aceitar lançamentos sem intervenção |
 | `load` | Carga com k6 (CA-14): `read`, `write` e `matrix` da decisão D4; confere que 100% do aceito chegou ao saldo e mede o lag lançamento → saldo (seção "Carga") |
+| `dlq-replay` | Reprocessa a DLQ com um shovel dinâmico do broker, que move as mensagens de volta a `cashflow.events` com confirmação e se apaga ao terminar; com `--demo`, semeia um evento válido e um inválido na DLQ e prova que o válido chega ao saldo e só o inválido volta |
 | `audit-packages` | `dotnet list package --vulnerable --include-transitive` em toda a solução; falha se houver vulnerabilidade conhecida (também roda no CI) |
 
 Cada demonstração religa o que a anterior tenha deixado parado antes de começar. Para derrubar tudo e apagar os volumes: `./harness/scripts/compose-down.sh` (ou `docker compose down -v`).
@@ -213,7 +230,7 @@ O dashboard fica em `http://localhost:18888` (sem autenticação, só para desen
 
 Capturas do dashboard com esse ambiente: [traces](docs/images/aspire-traces.png), [um trace do `POST` ao saldo](docs/images/aspire-trace-detail.png), [métricas](docs/images/aspire-metrics.png) e [logs](docs/images/aspire-logs.png).
 
-Cada health check tem prazo de 2 s; estourado, o check responde `Unhealthy` em vez de segurar a sonda. O inventário de ativos, fronteiras de confiança e ameaças (STRIDE) está em [docs/threat-model.md](docs/threat-model.md).
+Cada health check tem prazo de 2 s; estourado, o check responde `Unhealthy` em vez de segurar a sonda. O inventário de ativos, fronteiras de confiança e ameaças (STRIDE) está em [docs/threat-model.md](docs/threat-model.md). Antes de o repositório ficar público, `harness/scripts/secrets-scan` varreu todo o histórico do git: nenhum `.pdf`, `.env`, chave ou certificado em commit algum, nenhum padrão de token conhecido, credenciais de desenvolvimento só nos arquivos que as declaram como tal (`harness/evidence/secrets-scan.log`); o mesmo script roda no CI.
 
 ### Carga
 
@@ -255,14 +272,14 @@ tests/
 deploy/docker/entrypoint.sh   entrada das imagens: exec dotnet, para o SIGTERM chegar ao processo
 deploy/rabbitmq/              rabbitmq.conf e definitions.json (vhost, usuário dev, policy) usados por Compose e testes
 docs/                         SDD, arquitetura, ADRs, propostas técnicas, modelo de ameaças, relatório de carga, fluxo de trabalho com IA
-harness/                      scripts de verificação, smoke, demonstrações de falha e evidências das execuções
+harness/                      scripts de verificação, smoke, demonstrações de falha, replay da DLQ, revisão de segredos e evidências das execuções
 Dockerfile                    imagem multi-stage única para os três hosts, parametrizada pelo projeto
 docker-compose.yml            dois PostgreSQL, RabbitMQ e os três hosts, com health checks para o --wait
 docker-compose.observability.yml  sobreposição: Aspire Dashboard e exportação OTLP dos hosts
 docker-compose.load.yml       sobreposição: k6 na rede do Compose, Worker escalável e dispatch por variável
 performance/k6/               cenários k6 de leitura e escrita com sonda de lag
 .env.example                  variáveis do Compose com os padrões de desenvolvimento
-.github/workflows/ci.yml      build com avisos como erro, testes unitários, auditoria de dependências, integração com Docker, Compose com smoke e demonstrações; carga sob demanda
+.github/workflows/ci.yml      revisão de segredos no histórico, build com avisos como erro, testes unitários, auditoria de dependências, integração com Docker, Compose com smoke, demonstrações e replay da DLQ; carga sob demanda
 ```
 
 ## Regras de negócio já implementadas
@@ -295,8 +312,18 @@ Consolidação, verificadas por testes em `tests/CashFlow.UnitTests/Consolidatio
 
 ## Como este projeto foi construído
 
-Com direcionamento humano e implementação assistida por IA, em etapas pequenas, cada uma com plano aprovado antes do código e build e testes reais depois. O processo, o que foi decidido por pessoa e o que foi delegado estão em [docs/ai-workflow.md](docs/ai-workflow.md). As instruções que o agente segue estão em [AGENTS.md](AGENTS.md).
+Com direcionamento humano e implementação assistida por IA, em etapas pequenas, cada uma com plano aprovado antes do código e build e testes reais depois. A decisão de trabalhar assim, com o que ela exige e o que ela não cobre, está no [ADR-0011](docs/adr/ADR-0011-ia-com-verificacao.md). O processo, o que foi decidido por pessoa, onde a pessoa corrigiu o agente e o que a verificação contra infraestrutura real mudou no caminho estão em [docs/ai-workflow.md](docs/ai-workflow.md). As instruções que o agente segue estão em [AGENTS.md](AGENTS.md).
 
 ## Limitações e melhorias futuras
 
-Lista mantida na seção 12 do [SDD](docs/SDD.md) e consolidada aqui na etapa final.
+O que ficou fora de propósito, com o ponto onde entraria. Cada item é uma decisão registrada no [SDD](docs/SDD.md) (§2 e §12) ou no [modelo de ameaças](docs/threat-model.md), não um esquecimento:
+
+- **Um único lojista (P3).** Não há `merchant_id` em lançamentos, saldos nem no evento. Multi-lojista é uma coluna nas duas tabelas, no contrato e nas rotas, e uma chave composta no `UPSERT`; o desenho não muda.
+- **Sem autenticação nem autorização (P11).** O sistema assume rede confiável na frente das APIs; é a maior lacuna e está declarada como tal no modelo de ameaças. Entraria como JWT nos hosts ou no gateway, sem tocar o domínio.
+- **Sem `Idempotency-Key` no `POST` (P9).** Um cliente que repete o `POST /api/entries` depois de um timeout cria dois lançamentos. A chave entraria como cabeçalho opcional e coluna única em `entries`. A idempotência da mensageria, que é outra camada, está coberta.
+- **Estorno sem vínculo (P4).** Correção é um lançamento do tipo oposto; não há referência ao lançamento corrigido nem estado "estornado".
+- **Agregação em lote no consumidor.** Todos os lançamentos do mesmo dia disputam a mesma linha de saldo, e o consumo satura entre 100 e 160 mensagens/s nesta máquina, três vezes o requisito ([relatório de carga](docs/load-test-report.md)). Agregar as mensagens de um lote em memória, por dia, antes do `UPSERT` remove a contenção sem mudar o modelo.
+- **Retenção da inbox e da Outbox (D7).** `processed_messages` e `outbox_messages` crescem sem limpeza; a evolução prevista é retenção de 30 dias com particionamento mensal.
+- **`LISTEN/NOTIFY` no relay.** O relay acorda por sinal em processo e polling de 500 ms; com várias réplicas da API, um `NOTIFY` do PostgreSQL acordaria todas sem polling.
+- **Fila de retry com TTL.** Falhas transitórias são repetidas em processo (200 ms, 1 s, 3 s) e falhas de infraestrutura pausam o consumo; uma dependência externa lenta pediria uma fila de retry com TTL em vez de segurar o handler.
+- **Operação além do Compose.** Kubernetes, gateway, cache distribuído, TLS dentro da rede, rotação de segredos, um usuário do broker por host e CDC ficaram fora; o Compose é o único ambiente entregue, e a interface do RabbitMQ e o Aspire Dashboard ficam sem autenticação, publicados só em `localhost`.

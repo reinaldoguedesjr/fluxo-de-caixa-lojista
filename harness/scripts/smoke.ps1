@@ -1,4 +1,4 @@
-# Equivalente PowerShell de smoke.sh. Exige o ambiente de pé (compose-up).
+﻿# Equivalente PowerShell de smoke.sh. Exige o ambiente de pé (compose-up).
 . (Join-Path $PSScriptRoot 'demo-lib.ps1')
 
 Invoke-Logged 'smoke' {
@@ -11,7 +11,7 @@ Invoke-Logged 'smoke' {
     Wait-Until 60 'policy efetiva visível na API de gerenciamento' {
         $q = Get-Json "$script:RabbitMqUrl/api/queues/%2F/$script:WorkQueue" $script:RabbitMqUser $script:RabbitMqPassword
         $q -and $q.effective_policy_definition.'dead-letter-exchange' -eq 'cashflow.dlx'
-    } | Out-Null
+    }
     (Get-Json "$script:RabbitMqUrl/api/queues/%2F/$script:WorkQueue" $script:RabbitMqUser $script:RabbitMqPassword).effective_policy_definition | ConvertTo-Json -Compress
 
     Write-Section "Crédito de 1000.00 e débito de 300.00 em $date"
@@ -19,7 +19,7 @@ Invoke-Logged 'smoke' {
     Write-Output "lançamentos já consolidados no dia: $before"
     if ((Post-Entry 'Credit' 1000.00 $date) -ne 201) { Fail 'crédito recusado' }
     if ((Post-Entry 'Debit' 300.00 $date) -ne 201) { Fail 'débito recusado' }
-    Wait-Until 15 'dois lançamentos a mais no saldo do dia' { (Get-EntriesCount $date) -eq ($before + 2) } | Out-Null
+    Wait-Until 15 'dois lançamentos a mais no saldo do dia' { (Get-EntriesCount $date) -eq ($before + 2) }
     Get-DailyBalance $date | ConvertTo-Json -Compress
 
     Write-Section 'DLQ'

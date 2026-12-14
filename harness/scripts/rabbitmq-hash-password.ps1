@@ -1,4 +1,4 @@
-# Equivalente PowerShell de rabbitmq-hash-password.sh. Gera o password_hash no formato rabbit_password_hashing_sha256.
+﻿# Equivalente PowerShell de rabbitmq-hash-password.sh. Gera o password_hash no formato rabbit_password_hashing_sha256.
 # Uso: .\rabbitmq-hash-password.ps1 -Password <senha> [-SaltHex cafe4c0d]
 param(
     [Parameter(Mandatory = $true)] [string] $Password,

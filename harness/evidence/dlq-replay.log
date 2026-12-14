@@ -1,0 +1,35 @@
+# dlq-replay
+# data (UTC): 2026-12-14T00:43:25Z
+# commit: e113fbd
+# comando: dlq_replay --demo
+
+
+== Prontidão dos três hosts
+ok: gestão pronta em 0s
+ok: API de consolidação pronta em 0s
+ok: Worker pronto (consumindo) em 0s
+
+== Semeando a DLQ: um evento válido publicado direto no DLX (morreu antes de uma correção) e um inválido pelo caminho normal
+{"routed":true}
+{"routed":true}
+ok: DLQ com 2 mensagens em 5s
+lançamentos consolidados em 2026-12-13 antes do replay: 52
+
+== Replay da DLQ pelo shovel dinâmico
+mensagens na DLQ antes: 2
+shovel 'dlq-replay' criado: consolidation.entry-recorded.dlq -> cashflow.events (entry.recorded.v1), apaga-se após 2 mensagens
+ok: shovel concluído e apagado pelo broker em 2s
+ok: fila de trabalho drenada pelo Worker em 1s
+mensagens na DLQ depois (as que continuam inválidas voltaram): 1
+
+== Conferência: o evento válido chegou ao saldo e só o inválido voltou à DLQ
+ok: um lançamento a mais no saldo de 2026-12-13 em 0s
+ok: DLQ com 1 mensagem (o inválido voltou; o válido não) em 0s
+consumidor: "name": "consumer", "status": "Healthy", "description": "Consumindo a fila de lan\u00E7amentos.", "durationMs": 0, "data": { "state": "Consuming", "applied": 23, "duplicates": 0, "poison": 2, "requeued": 0, "retries": 0, "pauses": 0, "channelFailures": 0
+
+== Limpeza: a mensagem inválida da demonstração sai da DLQ, para o smoke e as outras demonstrações continuarem válidos
+purge da DLQ: HTTP 204
+ok: DLQ vazia em 5s
+
+DLQ REPLAY OK
+# código de saída: 0

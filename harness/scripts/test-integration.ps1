@@ -1,5 +1,6 @@
-# Equivalente PowerShell de test-integration.sh. Exige Docker em execução.
+﻿# Equivalente PowerShell de test-integration.sh. Exige Docker em execução.
 $ErrorActionPreference = 'Continue'
+. (Join-Path $PSScriptRoot 'lib.ps1')
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 Set-Location $root
 docker info *> $null
@@ -13,8 +14,8 @@ $suites = @(
 foreach ($suite in $suites) {
     $log = Join-Path $root "harness\evidence\$($suite.Name).log"
     New-Item -ItemType Directory -Force (Split-Path $log) | Out-Null
-    "# $($suite.Name)`n# data (UTC): $((Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ'))`n# comando: dotnet test $($suite.Project) -c Release --nologo`n" | Tee-Object -FilePath $log
-    dotnet test $suite.Project -c Release --nologo | Tee-Object -FilePath $log -Append
-    "# código de saída: $LASTEXITCODE" | Tee-Object -FilePath $log -Append
+    "# $($suite.Name)`n# data (UTC): $((Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ'))`n# commit: $(Get-GitCommit)`n# comando: dotnet test $($suite.Project) -c Release --nologo`n" | Tee-Evidence -Path $log
+    dotnet test $suite.Project -c Release --nologo | Tee-Evidence -Path $log -Append
+    "# código de saída: $LASTEXITCODE" | Tee-Evidence -Path $log -Append
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 }

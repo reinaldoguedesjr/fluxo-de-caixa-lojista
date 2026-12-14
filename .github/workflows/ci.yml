@@ -21,8 +21,13 @@ jobs:
     name: Build e testes unitários
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
+      - name: Checkout (histórico completo, para a revisão de segredos)
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Revisão de segredos em todo o histórico
+        run: ./harness/scripts/secrets-scan.sh
 
       - name: Instalar .NET SDK (versão do global.json)
         uses: actions/setup-dotnet@v4
@@ -89,6 +94,9 @@ jobs:
 
       - name: Demonstração, gestão parada e religada
         run: ./harness/scripts/demo-management-down.sh
+
+      - name: Reprocessamento da DLQ por shovel dinâmico (proposta §4.4)
+        run: ./harness/scripts/dlq-replay.sh --demo
 
       - name: Logs dos containers (só em falha)
         if: failure()

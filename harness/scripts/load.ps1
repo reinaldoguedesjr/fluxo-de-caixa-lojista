@@ -1,4 +1,4 @@
-# Equivalente PowerShell de load.sh: carga com k6 (CA-14 e matriz D4) sobre o ambiente do Compose. O k6 roda pela
+﻿# Equivalente PowerShell de load.sh: carga com k6 (CA-14 e matriz D4) sobre o ambiente do Compose. O k6 roda pela
 # imagem grafana/k6 dentro da rede do Compose (docker-compose.load.yml). Evidência em harness/evidence/load-<nome>.log
 # e, em harness/evidence/load/, o resumo JSON do k6 e um chave=valor.
 #
@@ -79,9 +79,9 @@ function Initialize-Workers([int]$Count, [int]$DispatchConcurrency) {
     $env:CASHFLOW_DISPATCH = "$DispatchConcurrency"
     Invoke-Compose up -d --no-build --wait --wait-timeout 180 --scale "consolidation-worker=$Count" *> $null
     if ($LASTEXITCODE -ne 0) { Write-Output 'aviso: o Compose reportou serviço não saudável; aguardando pelas sondas' }
-    Wait-Until 120 'gestão pronta' { (Get-HttpStatus "$script:ManagementUrl/health/ready") -eq 200 } | Out-Null
-    Wait-Until 120 'API de consolidação pronta' { (Get-HttpStatus "$script:ConsolidationUrl/health/ready") -eq 200 } | Out-Null
-    Wait-Until 120 "$Count Worker(s) saudável(is)" { (Get-WorkersHealthy) -eq $Count } | Out-Null
+    Wait-Until 120 'gestão pronta' { (Get-HttpStatus "$script:ManagementUrl/health/ready") -eq 200 }
+    Wait-Until 120 'API de consolidação pronta' { (Get-HttpStatus "$script:ConsolidationUrl/health/ready") -eq 200 }
+    Wait-Until 120 "$Count Worker(s) saudável(is)" { (Get-WorkersHealthy) -eq $Count }
     Invoke-Compose ps consolidation-worker
     Write-Output "dispatch configurado: $(Invoke-Compose exec -T consolidation-worker printenv Consumer__DispatchConcurrency 2>$null)"
 }
@@ -135,12 +135,14 @@ function Invoke-Write([int]$Count, [int]$DispatchConcurrency, [int]$Outage) {
     Write-Section 'Consolidação de tudo o que foi aceito'
     $accepted = [int](Get-KvValue $run 'accepted'); $expected = $initial + $accepted
     Write-Output "aceitos pelo k6: $accepted; esperado no saldo: $expected"
-    if (Wait-Until 300 "100% consolidados ($expected no saldo de $date)" { (Get-EntriesCount $date) -eq $expected }) {
+    $failedBefore = [bool]$script:Failed
+    Wait-Until 300 "100% consolidados ($expected no saldo de $date)" { (Get-EntriesCount $date) -eq $expected }
+    if ($script:Failed -and -not $failedBefore) {
+        Write-Output "saldo parou em $(Get-EntriesCount $date)"
+    } else {
         $drain = [int]((Get-Date) - $finished).TotalSeconds
         Write-Output "drenagem após o fim do k6: ${drain}s"
         Add-Content -Path (Join-Path $script:LoadDir "$run.kv") -Value "drain_seconds=$drain"
-    } else {
-        Fail "saldo parou em $(Get-EntriesCount $date)"
     }
     Write-Output "DLQ: $(Get-QueueReady $script:DeadLetterQueue) mensagem(ns)"
     Stop-Sampler

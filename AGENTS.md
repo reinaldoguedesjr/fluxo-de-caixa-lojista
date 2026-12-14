@@ -34,6 +34,7 @@ Atue como engenheiro de software sênior responsável pela implementação. Leia
 | Build com avisos como erro | `./harness/scripts/build.sh` |
 | Testes unitários, arquitetura e contrato | `./harness/scripts/test-unit.sh` |
 | Testes de integração e ponta a ponta (Docker) | `./harness/scripts/test-integration.sh` |
+| Revisão de segredos em todo o histórico, antes de publicar | `./harness/scripts/secrets-scan.sh` |
 
 Scripts posteriores (compose, smoke, demos de falha, carga) são adicionados ao longo das etapas e listados em `harness/README.md`.
 

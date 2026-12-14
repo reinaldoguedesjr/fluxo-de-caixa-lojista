@@ -1,6 +1,7 @@
-# Equivalente PowerShell de demo-lib.sh: funções comuns ao smoke e às demonstrações sobre o ambiente do Compose.
+﻿# Equivalente PowerShell de demo-lib.sh: funções comuns ao smoke e às demonstrações sobre o ambiente do Compose.
 # Cada script chama Invoke-Logged, que grava a saída em harness/evidence/<nome>.log com o mesmo cabeçalho dos .sh.
 $ErrorActionPreference = 'Continue'
+. (Join-Path $PSScriptRoot 'lib.ps1')
 $script:Root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $script:ManagementUrl = 'http://localhost:5100'
 $script:ConsolidationUrl = 'http://localhost:5200'
@@ -27,11 +28,11 @@ function Invoke-Logged([string]$Name, [scriptblock]$Body) {
     Set-Location $script:Root
     $commit = (git rev-parse --short HEAD 2>$null); if (-not $commit) { $commit = 'sem git' }
     $header = "# $Name`n# data (UTC): $((Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ'))`n# commit: $commit`n# comando: $Name.ps1`n"
-    $header | Tee-Object -FilePath $log
+    $header | Tee-Evidence -Path $log
     $status = 0
-    try { & $Body 2>&1 | Tee-Object -FilePath $log -Append } catch { $_ | Out-String | Tee-Object -FilePath $log -Append; $status = 1 }
+    try { & $Body 2>&1 | Tee-Evidence -Path $log -Append } catch { $_ | Out-String | Tee-Evidence -Path $log -Append; $status = 1 }
     if ($script:Failed) { $status = 1 }
-    "# código de saída: $status" | Tee-Object -FilePath $log -Append
+    "# código de saída: $status" | Tee-Evidence -Path $log -Append
     exit $status
 }
 
@@ -55,14 +56,15 @@ function Get-Json([string]$Url, [string]$User, [string]$Password) {
     }
 }
 
+# Escreve "ok: ..." ou "FALHA: ..." (e marca $script:Failed); não devolve valor, para que a saída chegue à evidência
+# sem "| Out-Null" e quem precisa desistir consulte $script:Failed.
 function Wait-Until([int]$TimeoutSeconds, [string]$Description, [scriptblock]$Condition) {
     $started = Get-Date
     while (-not (& $Condition)) {
-        if (((Get-Date) - $started).TotalSeconds -ge $TimeoutSeconds) { Fail "'$Description' não aconteceu em ${TimeoutSeconds}s"; return $false }
+        if (((Get-Date) - $started).TotalSeconds -ge $TimeoutSeconds) { Fail "'$Description' não aconteceu em ${TimeoutSeconds}s"; return }
         Start-Sleep -Seconds 1
     }
     Write-Output ("ok: $Description em {0}s" -f [int]((Get-Date) - $started).TotalSeconds)
-    return $true
 }
 
 function Post-Entry([string]$Type, [decimal]$Amount, [string]$Date) {
@@ -115,9 +117,9 @@ function Wait-EnvironmentReady {
     # (o Worker, enquanto o banco recém-religado não volta); o erro é tolerado e as sondas abaixo decidem.
     Invoke-Compose up -d --no-build --wait --wait-timeout 120 *> $null
     if ($LASTEXITCODE -ne 0) { Write-Output 'aviso: o Compose reportou serviço não saudável ao religar; aguardando a recuperação pelas sondas' }
-    Wait-Until 90 'gestão pronta' { (Get-HttpStatus "$script:ManagementUrl/health/ready") -eq 200 } | Out-Null
-    Wait-Until 90 'API de consolidação pronta' { (Get-HttpStatus "$script:ConsolidationUrl/health/ready") -eq 200 } | Out-Null
-    Wait-Until 90 'Worker pronto (consumindo)' { (Get-HttpStatus "$script:WorkerUrl/health/ready") -eq 200 } | Out-Null
+    Wait-Until 90 'gestão pronta' { (Get-HttpStatus "$script:ManagementUrl/health/ready") -eq 200 }
+    Wait-Until 90 'API de consolidação pronta' { (Get-HttpStatus "$script:ConsolidationUrl/health/ready") -eq 200 }
+    Wait-Until 90 'Worker pronto (consumindo)' { (Get-HttpStatus "$script:WorkerUrl/health/ready") -eq 200 }
 }
 
 function Write-Section([string]$Title) { Write-Output ''; Write-Output "== $Title" }

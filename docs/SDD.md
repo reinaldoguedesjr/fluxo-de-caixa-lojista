@@ -105,7 +105,7 @@ flowchart LR
 | [0008](adr/ADR-0008-dapper-npgsql-dbup.md) | Dapper + Npgsql + DbUp em vez de EF Core | Aceito |
 | [0009](adr/ADR-0009-topologia-codigo-e-policies.md) | Topologia: código declara exchanges, bindings e tipo de fila; policies em `definitions.json` | Aceito |
 | [0010](adr/ADR-0010-consolidacao-por-dia-acumulado-na-consulta.md) | Consolidação por dia; acumulado calculado na consulta | Aceito |
-| 0011 | Uso de IA com verificação: o que foi delegado, o que foi decidido por humano | A escrever (etapa 8) |
+| [0011](adr/ADR-0011-ia-com-verificacao.md) | Implementação assistida por IA com direcionamento humano e verificação obrigatória: o que foi delegado, o que foi decidido por pessoa, como o harness torna isso auditável | Aceito |
 | [0013](adr/ADR-0013-trace-context-na-outbox.md) | Contexto de rastreamento guardado na Outbox e propagado no cabeçalho AMQP: um trace do POST ao UPSERT | Aceito |
 | [0014](adr/ADR-0014-pool-de-canais-no-relay.md) | Relay publica em paralelo por um pool de canais e marca o lote em um comando: o confirm serial limitava a 40 a 60 msg/s | Aceito |
 | [0012](adr/ADR-0012-building-blocks-de-hospedagem-e-persistencia.md) | BuildingBlocks de hospedagem e persistência compartilhados pelos hosts e infraestruturas dos dois contextos | Aceito |
@@ -446,7 +446,7 @@ Ordem de valor para o avaliador, se o tempo apertar: 0, 1, 2, 4, 3, 5, 8, 7, 6. 
 | 5 | Concluída em 2026-12-13 | `Dockerfile` multi-stage único (alpine, usuário não root, `HEALTHCHECK` pela própria aplicação); Compose com dois PostgreSQL, RabbitMQ com definições e os três hosts, `--wait` retornando com os seis saudáveis; `compose-up`, `smoke` e quatro demonstrações de falha (Worker, broker, banco da consolidação e gestão parados e religados) com evidência em `harness/evidence/` (CA-15 pelo `compose-up` e `smoke`; CA-07 e CA-08 também contra containers reais); job de Compose no CI; ADR-0007 |
 | 6 | Concluída em 2026-12-13 | Build 0 avisos; 267 unitários; 73 de integração; 5 ponta a ponta; auditoria de dependências sem vulnerabilidade. Prazo de 2 s por health check; OpenTelemetry nos três hosts (métricas, traces e logs por OTLP opcional; spans de SQL sem pai descartados); `traceparent` na Outbox e no cabeçalho AMQP com spans de publicação e consumo (ADR-0013); gauges da Outbox e do consumidor; sobreposição do Compose com Aspire Dashboard; `docs/threat-model.md`; auditoria de dependências no CI; testes unitários e de integração novos (`TracePropagationTests` com hosts, broker e bancos reais) |
 | 7 | Concluída em 2026-12-13 | Build 0 avisos; 269 unitários; 73 de integração; 5 ponta a ponta. Cenários k6 de leitura e escrita com sonda de lag, `docker-compose.load.yml`, `harness/scripts/load` (read, write com Worker parado no meio, matriz D4), `docs/load-test-report.md` com números reais; achado: relay saturava em 50/s por confirm serial, corrigido com pool de canais e marcação em lote (ADR-0014) |
-| 8 | Pendente | |
+| 8 | Concluída em 2026-12-13 | Build 0 avisos; 269 unitários; 73 de integração; 5 ponta a ponta. README final com roteiro de avaliação em 10 minutos e limitações a partir do §12 (CA-18); ADR-0011; `harness/scripts/dlq-replay` (shovel dinâmico, demonstração com evento válido e inválido) e `secrets-scan` (todo o histórico do git: sem PDF, `.env`, token ou credencial fora do lugar), ambos no CI; `.ps1` gravando evidência em UTF-8 com as mesmas linhas dos `.sh`; modelo de ameaças revisado; publicação registrada no checklist abaixo |
 
 ---
 
