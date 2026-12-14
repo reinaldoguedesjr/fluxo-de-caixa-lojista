@@ -12,13 +12,16 @@
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
 # Arquivos onde a credencial de desenvolvimento é declarada como tal (README, exemplo de .env, padrões do Compose,
-# scripts do harness e o apoio de teste que sobe o broker com as mesmas definições).
+# scripts do harness e o apoio de teste que sobe o broker com as mesmas definições), mais estes dois scripts, que
+# contêm o texto como padrão de busca.
 DEV_CREDENTIAL_ALLOWLIST=(
   README.md
   .env.example
   docker-compose.yml
   harness/scripts/demo-lib.sh
   harness/scripts/demo-lib.ps1
+  harness/scripts/secrets-scan.sh
+  harness/scripts/secrets-scan.ps1
   tests/CashFlow.TestSupport/RabbitMq/RabbitMqTestServer.cs
 )
 
