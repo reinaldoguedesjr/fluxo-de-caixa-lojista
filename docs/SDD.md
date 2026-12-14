@@ -446,7 +446,21 @@ Ordem de valor para o avaliador, se o tempo apertar: 0, 1, 2, 4, 3, 5, 8, 7, 6. 
 | 5 | Concluída em 2026-12-13 | `Dockerfile` multi-stage único (alpine, usuário não root, `HEALTHCHECK` pela própria aplicação); Compose com dois PostgreSQL, RabbitMQ com definições e os três hosts, `--wait` retornando com os seis saudáveis; `compose-up`, `smoke` e quatro demonstrações de falha (Worker, broker, banco da consolidação e gestão parados e religados) com evidência em `harness/evidence/` (CA-15 pelo `compose-up` e `smoke`; CA-07 e CA-08 também contra containers reais); job de Compose no CI; ADR-0007 |
 | 6 | Concluída em 2026-12-13 | Build 0 avisos; 267 unitários; 73 de integração; 5 ponta a ponta; auditoria de dependências sem vulnerabilidade. Prazo de 2 s por health check; OpenTelemetry nos três hosts (métricas, traces e logs por OTLP opcional; spans de SQL sem pai descartados); `traceparent` na Outbox e no cabeçalho AMQP com spans de publicação e consumo (ADR-0013); gauges da Outbox e do consumidor; sobreposição do Compose com Aspire Dashboard; `docs/threat-model.md`; auditoria de dependências no CI; testes unitários e de integração novos (`TracePropagationTests` com hosts, broker e bancos reais) |
 | 7 | Concluída em 2026-12-13 | Build 0 avisos; 269 unitários; 73 de integração; 5 ponta a ponta. Cenários k6 de leitura e escrita com sonda de lag, `docker-compose.load.yml`, `harness/scripts/load` (read, write com Worker parado no meio, matriz D4), `docs/load-test-report.md` com números reais; achado: relay saturava em 50/s por confirm serial, corrigido com pool de canais e marcação em lote (ADR-0014) |
-| 8 | Concluída em 2026-12-13 | Build 0 avisos; 269 unitários; 73 de integração; 5 ponta a ponta. README final com roteiro de avaliação em 10 minutos e limitações a partir do §12 (CA-18); ADR-0011; `harness/scripts/dlq-replay` (shovel dinâmico, demonstração com evento válido e inválido) e `secrets-scan` (todo o histórico do git: sem PDF, `.env`, token ou credencial fora do lugar), ambos no CI; `.ps1` gravando evidência em UTF-8 com as mesmas linhas dos `.sh`; modelo de ameaças revisado; publicação registrada no checklist abaixo |
+| 8 | Concluída em 2026-12-13 | Build 0 avisos; 269 unitários; 73 de integração; 5 ponta a ponta. README final com roteiro de avaliação em 10 minutos e limitações a partir do §12 (CA-18); ADR-0011; `harness/scripts/dlq-replay` (shovel dinâmico, demonstração com evento válido e inválido) e `secrets-scan` (todo o histórico do git: sem PDF, `.env`, token ou credencial fora do lugar), ambos no CI; `.ps1` gravando evidência em UTF-8 com as mesmas linhas dos `.sh`; modelo de ameaças revisado; repositório público em 2026-12-13 com CI verde (CA-17), checklist abaixo |
+
+**Checklist de publicação (etapa 8, 2026-12-13):**
+
+| Item | Como foi verificado | Resultado |
+|---|---|---|
+| Enunciado em PDF nunca versionado | `secrets-scan`, verificação 1, sobre todo o histórico (`git log --all --name-only`) | ok |
+| `.env`, chaves e certificados fora do histórico; `.env` no `.gitignore` | `secrets-scan`, verificação 1 | ok |
+| Nenhum token, chave privada ou URI com senha literal em linha adicionada em qualquer commit | `secrets-scan`, verificação 2 | ok |
+| Credenciais de desenvolvimento do broker e dos bancos só nos arquivos que as declaram como tal; `appsettings` versionados sem senha | `secrets-scan`, verificação 3 | ok |
+| Modelo de ameaças revisado antes da publicação | `docs/threat-model.md`, cabeçalho e linha "Segredos no repositório" | ok |
+| README executável por outro desenvolvedor (CA-18) | Roteiro de avaliação em 10 minutos executado nesta máquina; cada passo com evidência em `harness/evidence/` | ok |
+| CI verde no último commit antes da publicação (CA-17) | Run 49188342464 em `cc00a5e`: build e unitários, integração, Compose com smoke, demonstrações e replay da DLQ | ok |
+| Repositório público | `gh repo edit --visibility public`; `gh repo view` confirma `PUBLIC` | ok |
+| CI verde no estado público | Run do commit deste checklist | ver `docs/ai-workflow.md`, linha 14 |
 
 ---
 
