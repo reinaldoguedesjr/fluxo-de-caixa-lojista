@@ -458,9 +458,9 @@ Ordem de valor para o avaliador, se o tempo apertar: 0, 1, 2, 4, 3, 5, 8, 7, 6. 
 | Credenciais de desenvolvimento do broker e dos bancos só nos arquivos que as declaram como tal; `appsettings` versionados sem senha | `secrets-scan`, verificação 3 | ok |
 | Modelo de ameaças revisado antes da publicação | `docs/threat-model.md`, cabeçalho e linha "Segredos no repositório" | ok |
 | README executável por outro desenvolvedor (CA-18) | Roteiro de avaliação em 10 minutos executado nesta máquina; cada passo com evidência em `harness/evidence/` | ok |
-| CI verde no último commit antes da publicação (CA-17) | Run 49188342464 em `cc00a5e`: build e unitários, integração, Compose com smoke, demonstrações e replay da DLQ | ok |
+| CI verde no último commit antes da publicação (CA-17) | Run 49188342464 em `6e85876`: build e unitários, integração, Compose com smoke, demonstrações e replay da DLQ | ok |
 | Repositório público | `gh repo edit --visibility public`; `gh repo view` confirma `PUBLIC` | ok |
-| CI verde no estado público | Run 49189372694 em `7c6d89b`, já com o repositório público: os três jobs verdes | ok |
+| CI verde no estado público | Run 49189372694 em `a119ddc`, já com o repositório público: os três jobs verdes | ok |
 
 ---
 
